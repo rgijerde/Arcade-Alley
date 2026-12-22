@@ -19,7 +19,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 @media(min-width:760px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(min-width:1600px){main{grid-template-columns:repeat(4,minmax(0,1fr))}}
 a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:440px;padding:28px 24px;color:#fff;text-decoration:none;overflow:hidden;isolation:isolate}
-a img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 22%;z-index:-2;transition:transform .6s}
+a img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .6s}
 a::before{content:"";position:absolute;inset:35% 0 0;z-index:-1;background:linear-gradient(#0000,#000d 70%)}
 a:hover img{transform:scale(1.04)}
 a:focus-visible{outline:4px solid #fff;outline-offset:-6px}
@@ -27,6 +27,7 @@ h2{margin:0;font-size:clamp(34px,5vw,56px);line-height:1.05}
 a p{margin:0;max-width:44ch}
 a span{align-self:flex-start;margin-top:8px;padding:13px 26px;border-radius:14px;font-weight:700}
 .smash h2{font-family:"Dela Gothic One","Arial Black",sans-serif;font-weight:400;color:#fff1d6;text-shadow:0 4px 0 #b3200f}
+.smash img{object-position:50% 22%}
 .smash span{background:#f0432e}
 .echo span{background:#a9ffe9;color:#04211b;border-radius:99px}
 .origami h2{font-family:"Kaisei Decol",Georgia,serif;font-weight:700;color:#fffdf6}
