@@ -9,6 +9,7 @@ Small games that run in the browser. Each one is a single HTML file with no buil
 | Smash Alley | [`smash-alley/`](smash-alley/) | A little homage to 8-bit era games such as Burger Time |
 | Echo | [`echo/`](echo/) | A stealth platformer in the dark, where sound is your only light |
 | Origami | [`origami/`](origami/) | A paper-folding puzzle where you fold the level itself |
+| Out in 480 | [`out-in-480/`](out-in-480/) | A race through the human body on 480 seconds of power |
 
 ## Adding a game
 

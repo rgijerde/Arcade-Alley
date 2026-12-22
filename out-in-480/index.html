@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Out in 480</title>
+<meta name="claude:search" content="Out in 480 is a playable 3D arcade game. You steer a microscopic submarine through a glowing human body to clear a clot in the brain, on one tank of 480 seconds of power. Race down an artery, surge through the heart on the beat, creep past sleeping white cells in the ear and brain, then get out. Shut down lights, navigation, shield or radio to stretch your power. Mouse, touch and keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@800;900&family=Familjen+Grotesk:wght@500;700&display=swap">
+<style>
+/* A lit submarine in a warm dark sea. Plum depths, coral walls, mint for the sub, yellow only for time. Same in both themes. */
+:root{color-scheme:dark;--deep:#1c0619;--mint:#9ff7e2;--time:#ffe04d;--hot:#ff5a4e;--text:#fff1ec}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--text);font:500 17px/1.45 "Familjen Grotesk","Trebuchet MS",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+h1,h2,.n{font-family:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;font-weight:900;line-height:.86;margin:0;font-variant-numeric:tabular-nums}
+p{margin:0}
+button{font:700 16px/1.1 "Familjen Grotesk","Trebuchet MS",system-ui,sans-serif;color:var(--text);background:#2c0d29e6;border:0;border-radius:10px;min-height:46px;padding:0 16px;cursor:pointer;touch-action:manipulation}
+button:hover{background:#4a1a42}
+button:focus-visible{outline:3px solid var(--time);outline-offset:3px}
+.go{background:var(--time);color:#2a0a22;font-size:20px;min-height:58px;padding:0 34px}.go:hover{background:#fff0a0}
+[hidden]{display:none!important}
+#stage{position:fixed;inset:0;touch-action:none}#stage canvas{display:block;width:100%!important;height:100%!important}
+#red{position:fixed;inset:0;pointer-events:none;opacity:0;background:radial-gradient(#ff3b3000 45%,#ff3b30cc)}
+#white{position:fixed;inset:0;pointer-events:none;opacity:0;background:#fff3dc}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="stage" aria-label="Game view"></div><div id="red"></div><div id="white"></div>
+<style>
+#title{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:18px;padding:32px max(5vw,20px) max(40px,6vh);background:linear-gradient(90deg,#1c0619cc,#1c061900 65%)}
+#title h1{font-size:min(clamp(92px,17vw,250px),27vh);color:var(--text)}#title h1 b{display:block;color:var(--time);font-weight:900}
+#title p{max-width:44ch;font-size:19px}
+#title .row{display:flex;flex-wrap:wrap;gap:10px}#title .row button{min-height:58px}#title .small{align-items:center;gap:8px}#title .small button{min-height:44px;font-size:15px;padding:0 13px}#title .small span{font-weight:700}
+@keyframes try{50%{background:var(--time);color:#2a0a22}}#cuts .try{animation:try .8s infinite}
+#title small{font-size:15px;max-width:52ch;opacity:.85}
+#hud{position:fixed;inset:0;pointer-events:none;padding:14px 18px}
+#clock{display:flex;align-items:flex-end;gap:12px}
+#clock .n{font-size:clamp(84px,13vw,150px);color:var(--time);min-width:1.45em}
+#clock p{padding-bottom:10px;font-weight:700;max-width:15ch}
+#gain{position:fixed;left:22px;top:clamp(108px,15vw,165px);font-size:34px;opacity:0}
+#noise{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;width:min(420px,90vw);display:flex;align-items:center;gap:12px;font-size:15px}#noise div{flex:1;height:12px;border-radius:9px;background:#ffffff30;overflow:hidden}#noise i{display:block;height:100%;width:0;background:var(--mint)}#noise span{min-width:88px;font-weight:700}
+#tap{position:fixed;left:0;right:0;bottom:108px;text-align:center;font-size:40px;opacity:0;text-shadow:0 2px 12px #1c0619}
+#top{position:fixed;right:16px;top:14px;display:flex;gap:8px}#top button{pointer-events:auto}
+#way{position:fixed;right:20px;top:76px;width:min(34vw,300px);font-size:15px;font-weight:700;text-align:right}
+#way div{height:8px;border-radius:8px;background:#ffffff2e;margin-top:6px;overflow:hidden}#way i{display:block;height:100%;width:0;background:var(--mint)}
+#say{position:fixed;left:50%;bottom:118px;transform:translateX(-50%);width:max-content;max-width:min(92vw,560px);background:#1c0619d9;border-radius:12px;padding:9px 16px;text-align:center;opacity:0;transition:opacity .2s}#say b{color:var(--mint)}
+#cuts{position:fixed;left:16px;right:16px;bottom:max(16px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:8px}
+#cuts button{pointer-events:auto;min-width:112px;min-height:62px;display:grid;gap:3px;align-content:center;box-shadow:inset 0 -4px 0 var(--mint)}
+#cuts small{font-weight:500;font-size:13px}
+#cuts button:disabled{opacity:.42;box-shadow:none;text-decoration:line-through;cursor:default}
+#cuts #boost{background:var(--hot);color:#2a0610;box-shadow:none;min-width:130px;touch-action:none}#cuts #boost.free{background:var(--mint)}
+#card{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:18px;padding:20px;text-align:center;background:#1c0619c9}
+#card h2{font-size:clamp(60px,13vw,150px)}#card p{max-width:46ch;white-space:pre-line;font-size:18px}#card #swap{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;width:min(94vw,860px)}#swap[hidden]{display:none}#swap button{display:grid;gap:8px;align-content:start;justify-items:start;text-align:left;padding:14px;font-size:19px;background:#3a1236}#swap button:hover{background:#5a2150}#swap button:disabled{opacity:.45;cursor:default;background:#2c0d29}#swap small{font-size:14px;font-weight:500;line-height:1.35}#swap b{font-size:14px;color:var(--mint)}
+#card{overflow:auto}#card div{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+@media(min-width:641px){#say{bottom:auto;top:138px}}
+@media(max-width:640px){#card #swap{grid-template-columns:repeat(2,minmax(0,1fr))}#swap button{padding:11px;font-size:17px}#card{gap:12px}#card h2{font-size:52px}#card p{font-size:16px}#noise{bottom:146px}#hud.h #say{bottom:178px}#tap{bottom:250px}#clock{flex-direction:column;align-items:flex-start;gap:4px}#clock p{font-size:14px;max-width:none;padding:0}#gain{top:134px}#way{top:70px}#cuts{flex-wrap:wrap;gap:6px}#cuts button{min-width:0;flex:1 1 21%;padding:0 4px;min-height:54px;font-size:15px}#cuts #boost{order:-1;flex:1 0 100%;min-height:64px;font-size:20px}#say{bottom:158px;font-size:16px}#title{background:linear-gradient(0deg,#1c0619e6,#1c061900 80%)}#title p{font-size:17px}#top button{padding:0 11px;font-size:14px}}
+</style>
+<div id="hud" hidden>
+  <div id="clock"><span class="n" id="E">160</span><p id="Es">seconds of power</p></div><span class="n" id="gain"></span><span class="n" id="tap"></span>
+  <div id="top"><button id="bM">Sound on</button><button id="bP">Pause</button></div>
+  <div id="way"><span id="wayT">To the heart</span><div><i id="W"></i></div></div>
+  <p id="say" role="status"></p>
+  <div id="noise" hidden><b>Noise</b><div><i id="nB"></i></div><span id="nT"></span></div>
+  <div id="cuts"><button id="c0">Lights<small>1: cut</small></button><button id="c1">Navigation<small>2: cut</small></button><button id="c2">Shield<small>3: cut</small></button><button id="c3">Radio<small>4: cut</small></button><button id="boost">Boost<small>hold</small></button></div>
+</div>
+<main id="title">
+  <h1>Out in <b>480</b></h1>
+  <p>You, a crew of three and a submarine smaller than a grain of dust. There’s a clot in this person’s brain and 480 seconds of power to reach it, clear it and get out.</p>
+  <div class="row"><button class="go" id="go" disabled>Shrinking…</button><button id="go2" hidden></button></div>
+  <div class="row small"><span>Practise</span><button id="p0">Test dive</button><button id="p1">Rush</button><button id="p2">Pulse</button><button id="p3">Hush</button><button class="inv" aria-live="polite"></button></div>
+  <small>In the full run, one tank lasts the whole journey and anything you switch off stays off. Press I to flip up and down at any time.</small>
+</main>
+<div id="card" hidden><h2 id="cT"></h2><p id="cP"></p><div id="swap" hidden></div><div><button class="go" id="cB"></button><button class="inv" id="cI"></button><button id="cX" hidden></button><button id="cQ">Title</button></div></div>
+
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+const $=i=>document.getElementById(i);
+let THREE,Composer,RenderPass,Bloom,OutputPass;
+try{THREE=await import('three');[{EffectComposer:Composer},{RenderPass},{UnrealBloomPass:Bloom},{OutputPass}]=await Promise.all(['EffectComposer','RenderPass','UnrealBloomPass','OutputPass'].map(n=>import(`three/addons/postprocessing/${n}.js`)))}
+catch(e){$('go').textContent='Could not load. Reload to retry';throw e}
+
+/* ───────── Tuning: change these to change how it feels ───────── */
+const T={tank:160,base:40,current:1.32,boost:1.7,boostCost:2.5,boostCostInCurrent:1.15,cutSaves:.1,
+ first:950,short:1050,long:1500,forks:3,R:13,
+ hit:{white:7,plaque:4.5,wall:1.5,red:.5,split:5},safeAfterHit:2.2,pulse:false,hush:false,out:false,noShield:2.2,oxygen:2,bpm:100};
+
+// Each mission overrides the numbers above. The test dive is short, slow and can't be failed.
+const RUSH={...T},DIVE={...T,tank:100,base:28,first:1300,short:480,long:560,forks:1,hit:{...T.hit,white:5,plaque:3,wall:1.5,split:3}},
+// Pulse: you move on the heartbeat. zones are [ends at, beats a minute]; valves are [where, opens every n beats]
+ PULSE={...T,pulse:true,base:26,first:1900,forks:0,zones:[[700,50],[1250,46],[1900,62]],valves:[[230,1],[385,1],[540,1],[690,1],[1275,1],[1430,2],[1585,1],[1740,2]],
+  drift:7,push:46,surge:92,window:.2,hit:{...T.hit,white:5,wall:1.5,cord:3.5,pollen:4,rim:2.5,miss:2.5}};
+// Hush: drift quietly or run the engine and be heard. Outside noise covers you for a few seconds in every cycle.
+const HUSH={...T,hush:true,base:14,first:1530,forks:0,zones:[[640,0],[1385,0],[1530,0]],clot:1410,drift:9.5,engine:27,engineCost:1.15,hearing:92,dark:.6,cover:[10,3.8],hit:{...T.hit,white:12,loud:4,wall:.5,cord:2,hair:0,stone:.5,red:.3}};
+// The way out, only in the full run: a last fast dash from the brain to a tear.
+const OUT={...T,out:true,base:46,first:1650,forks:0};
+// The full run: one tank for the whole journey. Knocks cost more and oxygen gives less than in practice.
+const RUN={tank:480,knocks:1.5,oxygen:1.2,legs:['rush','pulse','hush','out'],forks:4};
+const MISSION={dive:DIVE,rush:RUSH,pulse:PULSE,hush:HUSH,out:OUT};
+const zone=s=>T.zones.findIndex(z=>s<z[0]);
+
+const {sin,cos,abs,min,max,PI,floor,random,sqrt,hypot,exp,atan2,round}=Math,TAU=PI*2;
+const clamp=(v,a,b)=>min(b,max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,damp=(a,b,k,dt)=>lerp(a,b,1-exp(-k*dt)),rnd=(a,b)=>a+random()*(b-a),ss=t=>{t=clamp(t,0,1);return t*t*(3-2*t)},pick=a=>a[floor(random()*a.length)];
+const coarse=matchMedia('(pointer:coarse)').matches,calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
+
+/* ───────── Scene and the shared "lit from the sub" look ───────── */
+const R=new THREE.WebGLRenderer({antialias:false,powerPreference:'high-performance'});$('stage').append(R.domElement);
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(68,1,.3,520),DEEP=new THREE.Color('#1c0619');scene.background=DEEP;
+const comp=new Composer(R);comp.addPass(new RenderPass(scene,cam));const bloom=new Bloom(new THREE.Vector2(256,256),.38,.5,.8);comp.addPass(bloom);comp.addPass(new OutputPass());
+const U={uT:{value:0},uSub:{value:V()},uDir:{value:V(0,0,-1)},uLamp:{value:1},uFog:{value:.0062},uBeat:{value:0},uDeep:{value:DEEP}};
+const GL=`uniform float uT,uLamp,uFog,uBeat;uniform vec3 uSub,uDir,uDeep;
+float h3(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+vec3 lit(vec3 c,vec3 n,vec3 w,vec3 rim,float gloss){vec3 v=normalize(cameraPosition-w),l=w-uSub;float d=length(l);l/=max(d,.01);
+ float cone=smoothstep(.62,.97,dot(l,uDir))*uLamp,near=1./(1.+d*d*.012),df=max(dot(n,-l),0.);
+ vec3 o=c*vec3(.05,.045,.11)*(1.+1.3*uBeat)+c*df*(cone*2.1/(1.+d*.02)+near*.45);
+ float fr=pow(clamp(1.-abs(dot(n,v)),0.,1.),2.6);o+=rim*fr*(.13+.22*uBeat)*(.45+.55*uLamp);
+ vec3 hv=normalize(v-l+1e-4);o+=vec3(1.,.93,.85)*pow(max(dot(n,hv),0.),48.)*gloss*(cone*.6+near*.35);return o;}
+vec3 fogit(vec3 c,vec3 w){float d=distance(w,cameraPosition)*uFog;return mix(uDeep*(1.+.5*uBeat),c,exp(-d*d));}`;
+const shader=(o)=>new THREE.ShaderMaterial({uniforms:{...U,...o.u},vertexShader:o.v,fragmentShader:GL+o.f,side:o.side??0,transparent:!!o.t,depthWrite:!o.t,depthTest:o.dt??true,blending:o.add?2:1});
+const INST=`varying vec3 vN,vW,vL;varying vec3 vC;void main(){vL=position;vec4 w=instanceMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(instanceMatrix)*normal);vC=instanceColor;gl_Position=projectionMatrix*viewMatrix*w;}`;
+
+/* ───────── The artery: segments that end in a fork ─────────
+   A place is (seg, s, x, y): distance along the vessel, then right and up from its centre. */
+const DS=2.5,AN=48,FW=80,DZ=55,WA=1.75,WB=1.12;
+function frames(st,len,side){const n=Math.ceil(len/DS)+2,F={p:[],t:[],n:[],b:[]};let p=st.p.clone(),t=st.t.clone(),N=st.n.clone(),B=st.b.clone();const f=[rnd(0,6),rnd(0,6),rnd(0,6),rnd(0,6)];
+ for(let i=0;i<n;i++){F.p.push(p.clone());F.t.push(t.clone());F.n.push(N.clone());F.b.push(B.clone());const s=i*DS,e=ss(s/120)*ss((len-s)/90);let kx=(sin(s*.011+f[0])+.7*sin(s*.023+f[1]))*.0085*e,ky=(sin(s*.013+f[2])+.6*sin(s*.027+f[3]))*.0065*e;if(T.hush)kx=kx*.4+.0105*ss(s/60)*ss((640-s)/80);if(side)kx+=side*.0125*(1-ss((s-45)/60));
+  p.addScaledVector(t,DS);t.addScaledVector(N,kx*DS).addScaledVector(B,ky*DS).normalize();N.addScaledVector(t,-N.dot(t)).normalize();B.crossVectors(N,t)}return F}
+const lung=s=>ss((s-715)/50)*ss((1255-s)/50);
+function rad(g,s){if(T.hush)return 12.5-1.5*ss((s-560)/60)*ss((700-s)/60)+3.5*ss((s-1350)/50);if(!T.pulse||g.depth)return g.R;let near=1;for(const v of T.valves)near=min(near,ss((abs(s-v[0])-4)/42));return lerp(lerp(11,17.5,near),12,lung(s))}
+function rho(g,s,a){const r=rad(g,s)*(1+.05*sin(s*.045+g.q)+.03*sin(a*3+s*.06)),c=cos(a),k=sin(a);let o=r;
+ if(g.fork){const w=ss((s-(g.len-FW))/FW);if(w>0){const A=lerp(g.R,T.R*WA,w),B=lerp(g.R,T.R*WB,w);o=lerp(r,A*B/hypot(B*c,A*k),min(1,w*3))}}
+ if(g.side&&s<DZ){const A=T.R*WA,B=T.R*WB,e=g.side*A/2,qa=c*c/A/A+k*k/B/B,qb=2*e*c/A/A,qc=e*e/A/A-1;let u=(-qb+sqrt(max(0,qb*qb-4*qa*qc)))/2/qa;if(-c*g.side>.001)u=min(u,A/2/abs(c));o=lerp(u,r,ss(s/DZ))}return o}
+U.uBreath={value:0};U.uCov={value:0};const wallM=shader({side:1,u:{uBreath:U.uBreath,uCov:U.uCov},v:`attribute vec2 st;varying vec2 vS;varying vec3 vN,vW;uniform float uBeat;attribute float hue;varying float vH;uniform float uBreath;void main(){vS=st;vH=hue;vN=normal;vW=position+normal*(-.35*uBeat+uBreath*max(0.,-hue));gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.);}`,
+ f:`varying vec2 vS;varying vec3 vN,vW;varying float vH;uniform float uCov;void main(){float hu=vH>1.5?0.:vH;vec3 q=vec3(cos(vS.y)*3.2,sin(vS.y)*3.2,vS.x*.11);float a=ns(q*1.3),b=ns(q*3.6+7.),c=ns(q*9.);float fold=smoothstep(.35,.75,ns(vec3(q.xy*.7,vS.x*.33)));
+ vec3 n=normalize(vN+(vec3(ns(q*3.6+vec3(.25,0,0)),ns(q*3.6+vec3(0,.25,0)),ns(q*3.6+vec3(0,0,.25)))-b)*1.7);
+ vec3 col=mix(vec3(.2,.03,.2),vec3(.7,.1,.13),a*.75+fold*.35);col=mix(col,vec3(1.,.4,.2),smoothstep(.66,.95,b)*.45);col*=.78+.4*c;col=mix(col,col*vec3(.55,.45,1.15),max(hu,0.));
+ float lu=max(0.,-hu);if(lu>0.){vec2 h=vec2(vS.x*.16,vS.y*2.9);h.x+=.5*mod(floor(h.y),2.);vec2 f=fract(h)-.5;float d=length(f*vec2(1.,.95));vec3 lc=mix(vec3(.95,.42,.5),vec3(.42,.1,.3),smoothstep(.2,.5,d));lc=mix(lc,vec3(1.,.8,.74),smoothstep(.28,.0,d)*.6);col=mix(col,lc*(1.05+.5*c),lu);n=normalize(mix(n,normalize(vN+vec3(f.x,f.y,-f.x)*1.1),lu));}
+ float vein=1.-smoothstep(.0,.03,abs(ns(q*vec3(.45,.45,.5)+3.)-.5));float hs=step(1.5,vH),br=clamp(vH-2.,0.,1.);vec3 ex=vec3(0.);vec3 rimc=vec3(.95,.16,.3);if(hs>.5){
+  float ridge=.5+.5*sin(vS.x*.75+b*2.);vec3 ear=mix(vec3(.05,.16,.24),vec3(.62,.5,.36),a*.5+ridge*.4)*(.7+.5*c);float wave=pow(max(0.,sin(vS.x*.085-uT*7.)),6.);
+  vec3 bn=mix(vec3(.05,.03,.17),vec3(.3,.1,.42),a*.8)*(.7+.5*c);float l1=1.-smoothstep(0.,.022,abs(ns(q*vec3(.6,.6,.7)+9.)-.5)),l2=1.-smoothstep(0.,.03,abs(ns(q*vec3(1.3,1.3,1.5)+2.)-.5));float run=pow(.5+.5*sin(vS.x*.13-uT*(3.+5.*uCov)+a*9.),8.);
+  vec2 gd=vec2(vS.x*.42,vS.y*5.);vec2 id=floor(gd),f=fract(gd)-.5;float rn=h3(vec3(id,3.)),on=step(.72-.3*uCov,rn)*(.55+.45*sin(uT*(1.+rn*4.)+rn*40.));float dotl=smoothstep(.2,.03,length(f-(vec2(h3(vec3(id,1.)),h3(vec3(id,2.)))-.5)*.5))*on;
+  vec3 be=(vec3(.1,.55,.8)*l1+vec3(.45,.15,.75)*l2*.5)*(.12+run*(.7+1.8*uCov))+mix(vec3(1.,.72,.3),vec3(.4,.9,1.),step(.86,rn))*dotl*.9;
+  col=mix(ear,bn,br);ex=mix(vec3(.15,.75,.7)*wave*uCov*.75,be,br);rimc=mix(vec3(.2,.5,.55),vec3(.3,.25,.95),br);}
+ vec3 o=lit(col,n,vW,rimc,.7)+ex;o+=col*vec3(.2,.13,.15)*max(0.,-hu);o+=vec3(1.,.2,.16)*vein*(1.-hs)*(.05+.42*uBeat)*(1.-abs(hu)*.8);gl_FragColor=vec4(fogit(o,vW),1.);}`});
+function tube(g){const n=Math.ceil(g.len/DS)+1,P=new Float32Array(n*(AN+1)*3),N=new Float32Array(n*(AN+1)*3),S=new Float32Array(n*(AN+1)*2),H=new Float32Array(n*(AN+1)),ix=[];
+ for(let i=0,k=0;i<n;i++){const s=min(i*DS,g.len),f=at(g,s);if(!i&&g.side)f.p.addScaledVector(f.t,-1.2);for(let j=0;j<=AN;j++,k++){const a=j/AN*TAU,r=rho(g,s,a),x=cos(a)*r,y=sin(a)*r;P[k*3]=f.p.x+f.n.x*x+f.b.x*y;P[k*3+1]=f.p.y+f.n.y*x+f.b.y*y;P[k*3+2]=f.p.z+f.n.z*x+f.b.z*y;for(let q=0;q<3;q++){const w='xyz'[q];N[k*3+q]=-(f.n[w]*cos(a)+f.b[w]*sin(a))}S[k*2]=s+g.off;S[k*2+1]=a;H[k]=T.out?3-ss((s-1000)/350):T.hush?2+ss((s-600)/90):T.pulse?-lung(s):g.wrong?ss(s/90)*.85:0;
+   if(i<n-1&&j<AN){const b=k+AN+1;ix.push(k,b,k+1,k+1,b,b+1)}}}
+ const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('st',new THREE.BufferAttribute(S,2));G.setAttribute('hue',new THREE.BufferAttribute(H,1));G.setIndex(ix);const m=new THREE.Mesh(G,wallM);m.frustumCulled=false;scene.add(m);return m}
+const fr={p:V(),t:V(),n:V(),b:V()};
+function at(g,s,o=fr){const i=clamp(s/DS,0,g.F.p.length-1.001),k=floor(i),f=i-k;for(const c of['p','t','n','b'])o[c].lerpVectors(g.F[c][k],g.F[c][k+1],f);if(s<0)o.p.addScaledVector(o.t,s);return o}
+const place=(g,s,x,y,o)=>{const f=at(g,s);return o.copy(f.p).addScaledVector(f.n,x).addScaledVector(f.b,y)};
+// the fast water: a line that weaves down the vessel
+const flow=(g,s)=>{if(T.pulse||T.hush)return[0,0];const e=ss((s-20)/110)*ss((g.len-20-s)/110)*g.R*.52;return[e*sin(s*.019+g.q)+e*.25*sin(s*.041),e*sin(s*.0155+g.q*2)]};
+function segment(st,len,depth,o={}){const g={len,depth,R:o.R||T.R,side:o.side||0,wrong:!!o.wrong,fork:depth<T.forks,q:rnd(0,6),off:o.off||0,items:[],kids:null};g.F=frames(st,len,g.side);g.mesh=tube(g);fill(g);return g}
+function branch(g){const f=at(g,g.len,{p:V(),t:V(),n:V(),b:V()}),good=random()<.5?-1:1;g.good=good;g.kids={};for(const d of[-1,1]){const w=d!=good,st={...f,p:f.p.clone().addScaledVector(f.n,d*T.R*WA/2)};g.kids[d]=segment(st,w?T.long:T.short,g.depth+1,{side:d,wrong:w,R:w?T.R*.94:T.R,off:g.off+g.len})}}
+function drop(g){if(!g)return;scene.remove(g.mesh);g.mesh.geometry.dispose();if(g.kids){drop(g.kids[-1]);drop(g.kids[1]);g.kids=null}}
+function fill(g){const I=g.items,L=g.len,hard=g.depth/T.forks,first=g.depth==0;const add=(k,s,x,y,r,o={})=>I.push({k,s,x,y,r,a:rnd(0,6),v:rnd(-1.2,1.2),ax:V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).normalize(),...o});
+ if(T.hush){quiet(g,add);I.sort((a,b)=>a.s-b.s);return}
+ if(T.pulse){organs(g,add);I.sort((a,b)=>a.s-b.s);return}
+ if(g$dive()){scripted(g,add);I.sort((a,b)=>a.s-b.s);return}
+ for(let s=first?120:70;s<L-20;s+=rnd(6,11)){const n=random()<.22?4:1,a=rnd(0,TAU),r=sqrt(random())*g.R*.86;for(let i=0;i<n;i++)add('red',s+rnd(-4,4),clamp(cos(a)*r+rnd(-3,3),-11,11),clamp(sin(a)*r+rnd(-3,3),-11,11),rnd(1.25,1.9))}
+ for(let s=first?480:150;s<L-110;s+=(first?rnd(230,310):rnd(150,220))-hard*45){const f=flow(g,s),near=random()<.55;add('white',s,near?f[0]*.8:rnd(-8,8),near?f[1]*.8:rnd(-8,8),rnd(3.6,4.8))}
+ for(let s=first?430:210;s<L-120;s+=rnd(150,240)-hard*60){const a=rnd(0,TAU),n=1+floor(random()*(2+hard*2));for(let i=0;i<n;i++){const b=a+i*.75,r=g.R*.86;add('plaque',s+rnd(-5,5),cos(b)*r,sin(b)*r,rnd(4.2,5.6))}}
+ for(let s=160;s<L-120;s+=rnd(95,170)){const n=4+floor(random()*3),off=random()<.5?0:rnd(0,TAU);for(let i=0;i<n;i++){const q=s+i*9,f=flow(g,q);add('air',q,off?cos(off)*g.R*.6:f[0],off?sin(off)*g.R*.6:f[1],1)}}
+ I.sort((a,b)=>a.s-b.s)}
+
+/* ───────── Hush: inner ear, brain, and the clot ───────── */
+function quiet(G,add){const tuft=(s,a,n,len)=>{for(let i=0;i<n;i++)add('hair',s+rnd(-1.5,1.5),0,0,.2,{ang:a+(i-n/2)*.17,len:len+rnd(-.9,.9),R:rad(G,s)})};
+ for(let s=80;s<620;s+=rnd(24,36))tuft(s,rnd(0,TAU),5+floor(random()*3),s<200?4:rnd(5,7.5));
+ for(let s=175;s<620;s+=rnd(40,60)){const a=rnd(0,TAU),d=rnd(0,7.5);add('stone',s,cos(a)*d,sin(a)*d,rnd(1.1,1.8))}
+ for(let s=700;s<1330;s+=rnd(38,58)){const a=rnd(0,TAU),d=rnd(-6,6);add('cord',s,cos(a)*d,sin(a)*d,.3,{ang:a,off:d})}
+ for(const s of[330,470,590,790,900,1000,1115,1220,1310]){const a=rnd(0,TAU),d=rnd(3,7);add('white',s,cos(a)*d,sin(a)*d,rnd(3.5,4.2),{w:0})}
+ for(const [x,y]of[[-10,6],[10,-5]])add('white',T.clot-6,x,y,3.4,{w:0});
+ for(let s=100;s<1300;s+=rnd(75,110)){const a=rnd(0,TAU),d=rnd(0,7);for(let i=0;i<4;i++)add('air',s+i*7,cos(a)*d,sin(a)*d,1)}
+ for(let s=660;s<1330;s+=rnd(26,44)){const a=rnd(0,TAU),r=rnd(6,10);add('red',s,cos(a)*r,sin(a)*r,rnd(1.2,1.7))}
+ const a=rnd(0,TAU);G.knots=[0,1,2].map(i=>({x:cos(a+i*TAU/3)*5.6,y:sin(a+i*TAU/3)*5+2.2}))}
+
+/* ───────── Pulse: heart, lungs, heart again ───────── */
+function organs(G,add){const C=(s,a,d)=>add('cord',s,cos(a)*d,sin(a)*d,.42,{ang:a,off:d});
+ for(let s=90;s<G.len-60;s+=rnd(9,15)){if(T.valves.some(v=>abs(v[0]-s)<16))continue;const a=rnd(0,TAU),r=rad(G,s)*sqrt(rnd(.12,.85));add('red',s,cos(a)*r,sin(a)*r,rnd(1.25,1.9))}
+ for(const [s,n]of[[462,1],[615,2],[1350,2],[1508,2],[1662,2],[1815,1]]){const a=rnd(0,TAU);for(let i=0;i<n;i++)C(s+i*9,a+i*rnd(.9,2.2),rnd(-5,5))}
+ for(const s of[640,1535,1690])add('white',s,rnd(-9,9),rnd(-9,9),3.8);
+ for(let s=850;s<1220;s+=rnd(46,62)){const a=rnd(0,TAU),d=rnd(1,6);add('pollen',s,cos(a)*d,sin(a)*d,rnd(2.1,2.8))}
+ for(let s=745;s<1225;s+=62){const a=rnd(0,TAU),d=rnd(2,6.5);for(let i=0;i<5;i++)add('air',s+i*9,cos(a+i*.22)*d,sin(a+i*.22)*d,1)}
+ for(const s of[120,300,1330,1480,1640])for(let i=0;i<3;i++)add('air',s+i*9,0,0,1);
+ G.valves=T.valves.map(([s,every],i)=>{const a=rnd(0,TAU),d=i?rnd(2.5,5.2):0;return{s,every,x:cos(a)*d,y:sin(a)*d,r:4.9}})}
+// how far open a valve is: it opens just before its beat and shuts half-way to the next
+const openness=v=>{const k=floor(g.bp),p=g.bp-k,due=n=>n%v.every==0;return p>.76?due(k+1)?ss((p-.76)/.1):0:due(k)?1-ss((p-.46)/.12):0};
+
+/* ───────── The test dive: one lesson at a time, placed by hand ───────── */
+const g$dive=()=>T.forks==1;
+function scripted(G,add){const L=G.len,trail=(a,b,f)=>{for(let s=a;s<b;s+=11){const p=f(s,(s-a)/(b-a));add('air',s,p[0],p[1],1)}};
+ for(let s=G.depth?90:420;s<L-110;s+=rnd(16,26)){const a=rnd(0,TAU),r=rnd(6,11);add('red',s,cos(a)*r,sin(a)*r,rnd(1.25,1.9))}
+ if(G.depth){trail(150,330,s=>flow(G,s));add('white',300,flow(G,300)[0]>0?-6:6,0,3.8);return}
+ trail(150,205,(s,k)=>[0,ss(k*1.6)*7]);trail(235,290,()=>[0,-6.5]);trail(330,385,()=>[-7,0]);trail(420,475,()=>[7,0]);
+ trail(590,790,s=>flow(G,s));const w=flow(G,935);add('white',935,w[0]*.7,w[1]*.7,4);add('plaque',1075,-11,0,5);add('plaque',1100,9,-6.5,5)}
+const LESSON=[[0,34,'Control','Test dive. Steer '+(coarse?'by dragging a finger':'with the arrow keys or the mouse')+' and fly through the green bubbles.',5],
+ [0,300,'Bram','Those bubbles are oxygen. Each one buys two seconds of power.',4],
+ [0,500,'Ines','See the pale streaks? That’s the current. Get inside it.',4],
+ [0,610,'Ines','When the Boost button is green, boosting is nearly free. '+(coarse?'Hold it now.':'Hold Space.'),4.5],
+ [0,775,'Control','White cell ahead, in the blue ring. It drifts towards you. Go round it.',4.5],
+ [0,930,'Bram','Yellow lumps on the walls are cholesterol. Go round those too.',3.6],
+ [1,30,'Control','Low on power? Switch something off for good. Try us: '+(coarse?'tap Radio.':'press 4.'),6,'c3'],
+ [1,300,'Tove','That glow is the main artery. The real thing is faster. You’ll be fine. Probably.',5]];
+
+/* ───────── Things in the blood, all instanced ───────── */
+const inst=(geo,m,n,col)=>{const x=new THREE.InstancedMesh(geo,m,n);x.frustumCulled=false;x.setColorAt(0,new THREE.Color(1,1,1));for(let i=0;i<n;i++)x.setColorAt(i,new THREE.Color(col||'#fff'));x.count=0;scene.add(x);return x};
+const disc=(()=>{const p=[];for(let i=0;i<=18;i++){const a=i/18*PI,r=sin(a),t=.17+.2*r*r*(1-r*.35);p.push(new THREE.Vector2(max(.0001,r*(i==0||i==18?0:1)),0))}
+ const q=[];const H=r=>sqrt(max(0,1-r*r))*(.12+.95*r*r-.62*r**4);for(let i=0;i<=12;i++){const r=sin(i/12*PI/2);q.push(new THREE.Vector2(max(.0001,r),-H(r)))}for(let i=11;i>=0;i--){const r=sin(i/12*PI/2);q.push(new THREE.Vector2(max(.0001,r),H(r)))}const g=new THREE.LatheGeometry(q,22);g.computeVertexNormals();return g})();
+const redM=shader({v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){vec3 n=normalize(vN);float r=length(vL.xz);vec3 c=mix(vec3(.55,.02,.05),vec3(1.,.13,.1),smoothstep(.1,.85,r))*vC;vec3 o=lit(c,n,vW,vec3(1.,.42,.3),.8)+c*.12;gl_FragColor=vec4(fogit(o,vW),1.);}`});
+const whiteM=shader({v:`uniform float uT;varying vec3 vN,vW,vL;varying vec3 vC;float w(vec3 p,float t){return sin(p.x*5.+t)*sin(p.y*6.-t*.8)*sin(p.z*5.5+t*.6);}void main(){vC=instanceColor;float t=uT*1.6+instanceMatrix[3][0];vec3 p=normalize(position);float k=w(p,t),f=pow(max(0.,sin(p.x*9.+t*.4)*sin(p.y*9.)*sin(p.z*9.-t*.3)),2.);vL=vec3(k,f,0);vec4 q=instanceMatrix*vec4(p*(1.+k*.13+f*.42),1.);vW=q.xyz;vN=normalize(mat3(instanceMatrix)*(p-.25*vec3(cos(p.x*5.+t),cos(p.y*6.-t),cos(p.z*5.5+t))));gl_Position=projectionMatrix*viewMatrix*q;}`,
+ f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){vec3 n=normalize(vN);float b=ns(vW*.55);vec3 c=mix(vec3(.26,.3,.55),vec3(.6,.62,.8),b)*vC;vec3 o=lit(c,n,vW,vec3(.62,.72,1.),.5)+vec3(.1,.12,.34)*(1.-abs(dot(n,normalize(cameraPosition-vW))))+vec3(.3,.12,.5)*smoothstep(.55,.8,b)*.4;gl_FragColor=vec4(fogit(o,vW),1.);}`});
+const plaqM=shader({v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){float a=ns(vL*3.+vC*5.),b=ns(vL*8.);vec3 n=normalize(vN+(vec3(a,b,ns(vL*3.+4.))-.5)*1.1);vec3 c=mix(vec3(.75,.42,.1),vec3(1.,.83,.4),a);gl_FragColor=vec4(fogit(lit(c,n,vW,vec3(1.,.7,.2),.9)+c*.07,vW),1.);}`});
+const airM=shader({t:1,add:1,v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){float f=pow(clamp(1.-abs(dot(normalize(vN),normalize(cameraPosition-vW))),0.,1.),1.7);vec3 c=vec3(.35,1.,.86)*(f*1.7+.14);float d=distance(vW,cameraPosition)*uFog*.8;gl_FragColor=vec4(c*exp(-d*d),1.);}`});
+const glowM=shader({t:1,add:1,v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){float d=distance(vW,cameraPosition)*uFog;float e=(1.-abs(vL.z)*2.)*smoothstep(7.,26.,distance(vW,cameraPosition));gl_FragColor=vec4(vC*e*exp(-d*d),1.);}`});
+const markM=shader({t:1,dt:false,side:2,v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){gl_FragColor=vec4(vC,1.);}`});
+const chevM=shader({t:1,add:1,side:2,v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){float d=distance(vW,cameraPosition);gl_FragColor=vec4(vC*smoothstep(260.,120.,d)*smoothstep(6.,22.,d),1.);}`});
+const cordM=shader({v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){float a=ns(vL*vec3(5.,30.,5.));vec3 n=normalize(vN+(a-.5)*.5);vec3 c=mix(vec3(.95,.72,.6),vec3(1.,.93,.82),a);gl_FragColor=vec4(fogit(lit(c,n,vW,vec3(1.,.6,.5),.6)+c*.05,vW),1.);}`});
+const cords=inst(new THREE.CylinderGeometry(1,1,1,10,8),cordM,30),hairs=inst(new THREE.CylinderGeometry(.45,1,1,8,6),cordM,150),stones=inst(new THREE.CylinderGeometry(.55,.9,2,6,1).toNonIndexed(),cordM,24),polls=inst(new THREE.IcosahedronGeometry(1,8),whiteM,24,'#b8ff3a');
+const reds=inst(disc,redM,460),whites=inst(new THREE.IcosahedronGeometry(1,12),whiteM,14),plaqs=inst(new THREE.IcosahedronGeometry(1,5),plaqM,40),airs=inst(new THREE.IcosahedronGeometry(1,3),airM,60);
+const streaks=inst(new THREE.BoxGeometry(.04,.04,1),glowM,420),marks=inst(new THREE.TorusGeometry(1,.075,6,40),markM,5);
+const chevG=new THREE.BufferGeometry();chevG.setAttribute('position',new THREE.Float32BufferAttribute([-1.6,-1,0,0,0,0,0,.7,0,-1.6,-.3,0,1.6,-1,0,1.6,-.3,0],3));chevG.setAttribute('normal',new THREE.Float32BufferAttribute(Array(6).fill([0,0,1]).flat(),3));chevG.setIndex([0,1,2,0,2,3,1,4,5,1,5,2]);const chevs=inst(chevG,chevM,12);
+for(const m of[reds])for(let i=0;i<460;i++)m.setColorAt(i,new THREE.Color().setHSL(0,0,rnd(.6,1)));
+const dust=Array.from({length:420},(_,i)=>({c:i<230,d:rnd(0,240),x:rnd(-1,1),y:rnd(-1,1),v:rnd(.8,1.3)}));
+const wC=new THREE.Color,Mx=new THREE.Matrix4,Q=new THREE.Quaternion,Q2=new THREE.Quaternion,S3=V(),P3=V(),Bm=new THREE.Matrix4;
+
+/* ───────── The Thimble ───────── */
+scene.add(new THREE.HemisphereLight('#ffd9d0','#4a1440',1.15));const key=new THREE.DirectionalLight('#fff',1.25);scene.add(key,key.target);
+const sub=new THREE.Group(),body=new THREE.Group();sub.add(body);scene.add(sub);
+const M=(c,o={})=>new THREE.MeshStandardMaterial({color:c,roughness:.35,metalness:.1,...o});
+const hullM=M('#e9fff8'),trimM=M('#ff7a4d'),darkM=M('#37304f'),glassM=M('#7ff5e6',{emissive:'#35d9c5',emissiveIntensity:1.1,roughness:.1}),jetM=new THREE.MeshBasicMaterial({color:'#8ffbe6'}),lampM=new THREE.MeshBasicMaterial({color:'#fff6cf'}),shM=new THREE.MeshBasicMaterial({color:'#7cf0ff',transparent:true,opacity:0,blending:2,depthWrite:false});
+{const L=(pts,m,seg=28)=>{const x=new THREE.Mesh(new THREE.LatheGeometry(pts.map(p=>new THREE.Vector2(...p)),seg),m);x.rotation.x=-PI/2;body.add(x);return x};
+ L([[.001,-1.45],[.32,-1.4],[.62,-1.05],[.86,-.45],[.95,.15],[.86,.75],[.62,1.2]],hullM);L([[.62,1.2],[.5,1.42],[.28,1.6],[.001,1.68]],glassM);L([[.955,.0],[.985,.05],[.985,.25],[.945,.3]],trimM);
+ const ring=new THREE.Mesh(new THREE.TorusGeometry(.92,.13,12,36),trimM);ring.position.z=1.5;body.add(ring);const jet=new THREE.Mesh(new THREE.TorusGeometry(.72,.07,8,36),jetM);jet.position.z=1.55;body.add(jet);
+ for(let i=0;i<4;i++){const f=new THREE.Mesh(new THREE.BoxGeometry(.09,.75,.8),i%2?hullM:darkM);const g=new THREE.Group();f.position.set(0,.62,1.25);g.add(f);g.rotation.z=i*PI/2+PI/4;body.add(g)}
+ for(const s of[-1,1]){const p=new THREE.Mesh(new THREE.CapsuleGeometry(.2,.5,4,12),darkM);p.rotation.x=PI/2;p.position.set(s*.98,-.25,-.3);const l=new THREE.Mesh(new THREE.SphereGeometry(.17,12,10),lampM);l.position.set(s*.98,-.25,-.72);body.add(p,l)}
+ const fin=new THREE.Mesh(new THREE.CapsuleGeometry(.26,.5,4,14),hullM);fin.rotation.x=PI/2;fin.position.set(0,.92,.1);body.add(fin);const w=new THREE.Mesh(new THREE.SphereGeometry(.2,12,10),glassM);w.position.set(0,.98,-.28);body.add(w)}
+const bubble=new THREE.Mesh(new THREE.SphereGeometry(2.1,24,16),shM);sub.add(bubble);
+// the door to the heart
+const gate=new THREE.Group();gate.visible=false;scene.add(gate);const gateM=shader({side:2,v:`varying vec3 vN,vW,vL;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,f:`varying vec3 vN,vW,vL;void main(){float e=smoothstep(.0,3.5,length(vL.xy)-1.);vec3 c=mix(vec3(1.,.72,.5),vec3(.8,.12,.2),e);gl_FragColor=vec4(fogit(lit(c,normalize(vN),vW,vec3(1.,.5,.4),.6)+c*(.2+.5*uBeat)*(1.-e),vW),1.);}`});
+const cusps=[0,1,2].map(i=>{const g=new THREE.CircleGeometry(16,24,i*TAU/3,TAU/3),p=g.attributes.position;for(let k=0;k<p.count;k++){const r=hypot(p.getX(k),p.getY(k));p.setZ(k,-5*max(0,1-r/16)**1.5)}g.computeVertexNormals();const m=new THREE.Mesh(g,gateM);m.userData.a=(i+.5)*TAU/3;gate.add(m);return m});const vPool=[];function valveMesh(v){const G=new THREE.Group(),sh=new THREE.Shape();sh.absarc(-v.x,-v.y,16,0,TAU);const h=new THREE.Path();h.absarc(0,0,v.r,0,TAU,true);sh.holes.push(h);const plate=new THREE.Mesh(new THREE.ExtrudeGeometry(sh,{depth:.5,bevelEnabled:true,bevelSize:.35,bevelThickness:.5,bevelSegments:4,curveSegments:40}),gateM);G.add(plate);const cu=[0,1,2].map(i=>{const q=new THREE.CircleGeometry(v.r+.6,20,i*TAU/3,TAU/3),p=q.attributes.position;for(let k=0;k<p.count;k++)p.setZ(k,-1.9*max(0,1-hypot(p.getX(k),p.getY(k))/(v.r+.6))**1.4);q.computeVertexNormals();const m=new THREE.Mesh(q,gateM);m.userData.a=(i+.5)*TAU/3;G.add(m);return m});G.userData.cu=cu;const f=at(seg,v.s);G.position.copy(f.p).addScaledVector(f.n,v.x).addScaledVector(f.b,v.y);basis(f,G.quaternion);scene.add(G);vPool.push(G);return G}
+function dropValves(){clotG.visible=false;for(const G of vPool){scene.remove(G);G.traverse(o=>o.geometry?.dispose())}vPool.length=0}
+const clotG=new THREE.Group(),clotM=shader({v:`varying vec3 vN,vW,vL;void main(){vL=position;vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*w;}`,f:`varying vec3 vN,vW,vL;void main(){float a=ns(vW*.9),b=ns(vW*2.6);vec3 n=normalize(vN+(vec3(a,b,ns(vW*.9+4.))-.5)*.9);vec3 c=mix(vec3(.2,.01,.06),vec3(.62,.05,.1),a);gl_FragColor=vec4(fogit(lit(c,n,vW,vec3(1.,.2,.25),.9)+c*.12,vW),1.);}`}),knotM=new THREE.MeshBasicMaterial({color:'#ffd24a'}),beamM=new THREE.MeshBasicMaterial({color:'#aefcf0',transparent:true,opacity:.9,blending:2,depthWrite:false});scene.add(clotG);
+{const g0=new THREE.IcosahedronGeometry(1,3);for(let i=0;i<46;i++){const m=new THREE.Mesh(g0,clotM),a=i*2.4,d=sqrt(i/46)*14.5;m.position.set(cos(a)*d,sin(a)*d,rnd(-2.5,1.5));m.scale.setScalar(rnd(2.3,3.7));m.userData.p=m.position.clone();clotG.add(m)}}
+const knots=[0,1,2].map(()=>{const m=new THREE.Mesh(new THREE.SphereGeometry(1,20,14),knotM);scene.add(m);return m}),beam=new THREE.Mesh(new THREE.CylinderGeometry(.13,.13,1,8),beamM);scene.add(beam);
+const beatM=new THREE.MeshBasicMaterial({color:'#ffe04d',transparent:true,depthTest:false,depthWrite:false}),beatR=new THREE.Mesh(new THREE.TorusGeometry(1,.028,8,64),beatM);beatR.renderOrder=9;scene.add(beatR);
+const halo=new THREE.Mesh(new THREE.CircleGeometry(15,40),new THREE.MeshBasicMaterial({color:'#ffd9a0'}));halo.position.z=-14;gate.add(halo);
+
+/* ───────── State ───────── */
+const g={mode:'title',dive:false,run:null};let seg=null;
+function reset(){dropValves();Object.assign(T,MISSION[g.m]||RUSH);if(g.run){T.tank=RUN.tank;T.oxygen=RUN.oxygen;T.hit=Object.fromEntries(Object.entries(T.hit).map(([k,v])=>[k,v*RUN.knocks]));if(g.m=='rush')T.forks=RUN.forks}drop(seg);const st={p:V(),t:V(0,0,-1),n:V(1,0,0),b:V(0,1,0)};seg=segment(st,T.first,0);if(seg.fork)branch(seg);
+ Object.assign(g,{noise:0,cov:false,covP:0,quake:0,burn:[0,0,0],lit:-1,clear:0,bp:.4,press:false,pr:-1,pb:false,combo:0,breath:0,suck:0,s:30,x:0,y:0,vx:0,vy:0,tx:0,ty:0,E:T.tank,time:0,sp:T.base,slow:1,cur:0,boost:false,on:[1,1,1,1],hits:0,wrong:0,alert:0,use:{cruising:0,boosting:0,white:0,plaque:0,wall:0,red:0,split:0,cord:0,pollen:0,rim:0,hair:0,stone:0,loud:0},inv:0,beat:0,dist:0,said:{},dead:0,spin:0,left:0,air:0,warned:0});camO.set(0,3,0);first=true;if(g.m!='rush')for(const k of['cur','hi','air','wb','pl','door','al','e60','e30','e12'])g.said[k]=1}
+const progress=()=>T.hush?clamp(g.s/(T.clot-17),0,1)*.9+.1*g.burn.filter(v=>v>=1).length/3:clamp((T.first*(seg.depth>0)+T.short*max(0,seg.depth-1)+g.s/seg.len*(seg.depth?T.short:T.first))/(T.first+T.short*T.forks),0,1);
+
+/* ───────── The crew ───────── */
+let sayT=0,sayP=0;function say(who,t,pri=1,d=3.2){if(g.mode!='play'&&pri<9||who=='Control'&&!g.on[3]&&pri<9||pri<sayP&&sayT>0)return;const e=$('say');e.replaceChildren(Object.assign(document.createElement('b'),{textContent:who+' '}),t);e.style.opacity=1;sayT=d;sayP=pri}
+const once=(k,f)=>{if(!g.said[k]){g.said[k]=1;f()}};
+const CUT=[['Tove','Lights out. I’ll just sit here and describe the dark.'],['Ines','You’re cutting navigation? Fine. It’s a big round tube. Good luck.'],['Bram','Shield’s down. Please stop hitting things. I mean it now.'],['Control','You can’t switch us off, we’re the ones who']];
+const TH={white:['Bram','It got us. Quiet now. It’s forgotten us already.'],cord:['Tove','That was a memory. They’ll wonder about that all day.']};
+const HURT={cord:['Bram','That was holding the heart together. Mind the strings.'],pollen:['Tove','Nobody sneeze. Nobody sneeze.'],rim:['Ines','Through the hole. The hole is the gap in the middle.'],white:['Bram','That was a white cell. It thinks we’re a splinter.'],plaque:['Bram','Cholesterol. Somebody likes butter.'],split:['Ines','Left or right. Middle was never an option.'],wall:['Tove','The patient felt that.']};
+function cut(i){if(g.mode!='play'||!g.on[i])return;g.on[i]=0;const n=g.on.filter(v=>!v).length;const b=$('c'+i);b.disabled=true;b.lastChild.textContent='off';A.down();const [w,t]=CUT[i];say(w,t,9,4.2);pop('+'+round(g.E/(1-T.cutSaves*n)-g.E/(1-T.cutSaves*(n-1)))+' stretched','#9ff7e2')}
+
+/* ───────── Sound ───────── */
+const A=(()=>{let c,out,eng,ef,eg,nz,next=0,st=0,mute=store.get('480-mute',false);const hz=n=>440*2**((n-69)/12);
+ function init(){if(c){c.resume();return}c=new(window.AudioContext||window.webkitAudioContext)();out=c.createGain();out.gain.value=mute?0:.75;const k=c.createDynamicsCompressor();out.connect(k).connect(c.destination);nz=c.createBuffer(1,c.sampleRate,c.sampleRate);const d=nz.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=random()*2-1;
+  eng=c.createOscillator();const e2=c.createOscillator();eng.type='sawtooth';e2.type='triangle';ef=c.createBiquadFilter();ef.frequency.value=300;eg=c.createGain();eg.gain.value=0;eng.connect(ef);e2.connect(ef);ef.connect(eg).connect(out);eng.start();e2.start();init.e2=e2}
+ const O=(f,t,d,v,ty='triangle',to,cut=4000)=>{const o=c.createOscillator(),a=c.createGain(),b=c.createBiquadFilter();o.type=ty;b.frequency.value=cut;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(.0001,t);a.gain.linearRampToValueAtTime(v,t+.008);a.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(b).connect(a).connect(out);o.start(t);o.stop(t+d+.02)};
+ const N=(t,d,f,to,v,q=1)=>{const s=c.createBufferSource(),b=c.createBiquadFilter(),a=c.createGain();s.buffer=nz;b.type='bandpass';b.Q.value=q;b.frequency.setValueAtTime(f,t);b.frequency.exponentialRampToValueAtTime(to,t+d);a.gain.setValueAtTime(v,t);a.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(b).connect(a).connect(out);s.start(t,random()*.5,d+.05)};
+ const X=f=>(...a)=>{if(c&&c.state=='running')f(c.currentTime,...a)};const ROOT=[33,33,36,31],ARP=[0,7,12,15,19,15,12,7];
+ // in Pulse the game keeps time and the sound follows it, so the two can't drift apart
+ let qn=0,qi=0;function quietly(t,live){if(!live){qn=0;return}if(!qn)qn=t+.1;while(qn<t+.2){const b=g.s>640;if(qi%2==0){O(44,qn,.3,.4,'sine',30);O(38,qn+.2,.2,.22,'sine',28)}if(qi%8==0)for(const n of b?[38,50,57,64]:[36,48,55,58])O(hz(n),qn,5.5,.04,'sine');if(qi%4==3)O(hz((b?[74,77,81,86]:[67,70,72,79])[(qi>>2)%4]),qn,1.4,.035,'sine');if(g.hunted)O(hz(45),qn,.16,.3,'sawtooth',null,300),O(hz(46),qn+.31,.16,.3,'sawtooth',null,300);qn+=.625;qi++}}
+ let hk=-1;const CH=[[45,52,57,60],[41,48,53,57],[48,55,60,64],[43,50,55,59]],LC=[[53,60,64,69],[48,55,62,67],[50,57,60,65],[43,55,62,67]];
+ function heart(t,live){if(!live){hk=-1;return}const now=g.bp*4,b=60/g.bpm;if(hk<0||hk<now-2)hk=Math.ceil(now);while(hk<now+.5){const at=max(t,t+(hk-now)/4*b),i=((hk%4)+4)%4,beat=floor(hk/4),l=lung(g.s)>.5,c=(l?LC:CH)[(beat>>2)&3];
+   if(i==0){O(78,at,.3,.95,'sine',30);N(at,.05,500,160,.4)}if(i==1)O(62,at+b*.05,.22,.5,'sine',30);
+   if(i==0&&beat%4==0)for(const n of c)O(hz(n),at,b*4,.055,l?'sine':'triangle',null,l?2600:1100);if(i==0)O(hz(c[0]-12),at,b*.8,.22,'triangle',null,500);
+   if(g.on[3]){if(i==3)O(hz(76),at,.05,.1,'sine');if(i==2)O(hz(71),at,.05,.06,'sine')}if(l&&i%2==0)O(hz(c[(hk>>1)%4]+12),at,.35,.05,'sine');if(g.E<30&&i==2)O(hz(81),at,.09,.1,'square',null,2500);hk++}}
+ return{init,ting:X((t,h)=>{for(const k of h?[88,95]:[79,86,91,98])O(hz(k),t,h?.5:1.6,.12,'sine')}),wake:X(t=>{O(70,t,.9,.5,'sawtooth',160,500);N(t,.5,300,1400,.3,2)}),cover:X((t,z)=>{if(z==0)for(let i=0;i<13;i++){const a=t+i*.27+random()*.08;O(rnd(150,230),a,.2,.16,'sawtooth',rnd(120,260),420)}else for(let i=0;i<26;i++)O(hz(pick([62,65,69,72,76,81,84])),t+i*.14,.5,.05,'triangle')}),surge:X((t,n)=>{N(t,.45,500,3200,.4,1.1);[0,7,12].forEach((k,i)=>O(hz(57+[0,3,5,7,10,12][n]+k),t+i*.03,.4,.13,'triangle'))}),twang:X(t=>{O(196,t,.7,.3,'triangle',185);O(293,t,.5,.12,'sawtooth',280,900)}),get mute(){return mute},toggle(){mute=!mute;store.set('480-mute',mute);if(out)out.gain.value=mute?0:.75},get now(){return c&&c.state=='running'?c.currentTime:null},
+  tick(){if(!c||c.state!='running')return;const live=g.mode=='play',t=c.currentTime;eg.gain.setTargetAtTime(live?.045+.05*g.boost:0,t,.1);const f=38+g.sp*.75;eng.frequency.setTargetAtTime(f,t,.08);init.e2.frequency.setTargetAtTime(f*1.5,t,.08);ef.frequency.setTargetAtTime(180+g.sp*7+g.cur*500,t,.1);
+   if(T.pulse){heart(t,live);return}
+   if(T.hush){eg.gain.setTargetAtTime(live&&g.boost?.1:.006,t,.12);quietly(t,live);return}
+   if(!live){next=0;return}const q=60/T.bpm/4;if(!next){next=t+.05;st=0;g.t0=next}while(next<t+.12){const i=st%16,bar=(st>>4)&3,low=g.E<30;if(i%4==0){O(95,next,.2,.75,'sine',38);N(next,.03,900,300,.12)}if(i%4==1)O(80,next+q*.35,.14,.35,'sine',40);
+     if(i%2==0&&i%4)O(hz(ROOT[bar]),next,.2,.3,'sawtooth',null,low?420:260+g.cur*500);const n=ARP[(st*3)%8];if((g.boost||g.cur>.5||i%4==2))O(hz(ROOT[bar]+24+n),next,.16,.055+.05*g.cur,'square',null,900+g.cur*2600);if(g.on[3]&&i%2)N(next,.035,8000,6000,.06+.05*g.boost,2);if(g.on[3]&&i==4||g.on[3]&&i==12)N(next,.12,1900,1300,.2,.8);if(low&&i%8==0)O(hz(81),next,.09,.12,'square',null,2500);st++;next+=q}},
+  air:X((t,n)=>{O(hz(76+[0,3,7,10,12,15,19][n%7]),t,.22,.18,'sine');O(hz(88+n%7),t+.05,.18,.07,'sine')}),bump:X(t=>O(160,t,.12,.25,'sine',70)),hit:X(t=>{N(t,.4,1500,90,.9,.6);O(120,t,.5,.6,'sawtooth',30,700)}),down:X(t=>{O(520,t,.9,.3,'sawtooth',40,1800);N(t,.12,2500,900,.3,2)}),whoosh:X(t=>N(t,.6,400,2600,.35,1.2)),win:X(t=>[57,64,69,72,76,81].forEach((k,i)=>O(hz(k),t+i*.09,1.3,.2,'triangle'))),die:X(t=>{O(300,t,2.2,.35,'sawtooth',24,900)}),out:X(t=>{N(t,.12,600,1800,.7,2);O(200,t,.18,.5,'sine',900);O(900,t+.17,.2,.3,'sine',300)})}})();
+
+/* ───────── Flying ───────── */
+const key$={},tch={id:null};let steer='mouse';
+// flight-style steering: pushing up dives, pulling down climbs
+let inv=store.get('480-invert',false);const flip=()=>inv?-1:1;
+function setInv(v){inv=v;store.set('480-invert',v);for(const b of document.querySelectorAll('.inv'))b.textContent=v?'Up dives':'Up climbs';if(g.mode=='play'){g.ty=g.y;if(tch.id!==null)tch.id=null;say('Ines',v?'Flight controls. Up dives.':'Plain controls. Up climbs.',4,2)}}
+setInv(inv);for(const b of document.querySelectorAll('.inv'))b.onclick=()=>setInv(!inv);
+function hurt(k,m=1){if(g.inv>0&&k!='wall')return;const c=T.hit[k]*m*(g.on[2]?1:T.noShield);g.E-=c;g.use[k]+=c;if(k=='red'){A.bump();return}g.alert=min(1,g.alert+.16);g.hits++;pop('−'+(c<10?c.toFixed(1).replace('.0',''):round(c)),'#ff8a7a');g.shake=1;A.hit();if(HURT[k]&&(k!='wall'||random()<.3))say(...(T.hush&&TH[k]||HURT[k]),2);if(g.alert>.6)once('al',()=>say('Bram','They’ve noticed us. White cells are turning our way.',3));g.inv=k=='wall'?.7:T.safeAfterHit;g.slow=k=='wall'?.75:.42;$('red').style.opacity=.75;if(g.on[2])shM.opacity=.55}
+let aiX=0,aiY=0;const hairD=o=>{const c=cos(o.ang),k=sin(o.ang),t=clamp(g.x*c+g.y*k,o.R-o.len,o.R);return hypot(g.x-c*t,g.y-k*t)};
+function loud(v){g.noise=min(1.15,g.noise+v)}
+function hush(dt,n){const [cy,cl]=T.cover,t=g.time%cy,cov=t>cy-cl;g.covIn=cov?0:cy-cl-t;if(cov&&!g.cov){A.cover(zone(g.s));once('c'+(g.s>640),()=>say('Control',g.s>640?'That’s a thought going past. Nobody hears an engine during a thought.':'Somebody’s talking out there. It covers our noise. Go now.',4,4))}g.cov=cov;g.covP=damp(g.covP,cov?1:g.covIn<.9?.3:0,5,dt);U.uCov.value=g.covP;
+ const stop=T.clot-17,there=g.s>=stop-.6,on=g.boost&&g.slow>.6;g.there=there;const want=there?0:on?T.engine:T.drift;g.sp=damp(g.sp,want*g.slow,on?3:2,dt);if(g.s+g.sp*dt>stop)g.sp=max(0,(stop-g.s)/max(dt,.001));
+ g.noise=max(0,g.noise+dt*(on&&!cov?(there?.36:.42):-.42));if(g.noise>1&&on&&!cov&&g.quake<g.time){g.quake=g.time+2.5;g.shake=.9;A.hit();{const c=T.hit.loud*(g.on[2]?1:T.noShield);g.E-=c;g.use.loud+=c;pop('−'+round(c),'#ff8a7a');$('red').style.opacity=.6}say('Tove','Too loud! It’s shaking us to bits.',3,2.6);for(const o of seg.items)if(o.k=='white'&&o.s>g.s&&o.s-g.s<150)o.w=min(1,(o.w||0)+.45)}
+ g.beat=.35*exp(-((g.time*.8)%1)*5);const c=dt*(1-T.cutSaves*n),x=on&&!there?c*(T.engineCost-1):0;g.E-=c+x;g.use.cruising+=c;g.use.boosting+=x;
+ // who heard that?
+ const ear=cov?0:min(1,g.noise)*T.hearing*(g.on[0]?1:T.dark);g.hunted=false;for(const o of seg.items){if(o.k!='white')continue;const z=o.s-g.s;if(z<-5||z>170){o.hunt=0;continue}const dx=g.x-o.x,dy=g.y-o.y,l=hypot(dx,dy)||1,D=hypot(z,l);if(o.rest>g.time){o.w=0;continue}
+  o.w=clamp((o.w||0)+dt*(D<ear?1.5*(1.15-D/ear):-.3),0,1);if(o.w>=1&&!o.hunt){o.hunt=1;A.wake();once('wake',()=>say('Bram','It’s awake. Engine off, and get out of its way.',5,3.4))}if(o.w<.35)o.hunt=0;
+  if(o.hunt){g.hunted=true;const v=11*dt;if(z>9){o.x+=dx/l*min(l,v);o.y+=dy/l*min(l,v)}o.s-=(there?8:16)*dt}}
+ if(there)laser(dt,on)}
+function laser(dt,on){once('clot',()=>say('Control','That’s the clot. Line up with a bright knot and hold the button to burn it. All three.',5,6));g.lit=-1;if(g.clear){g.clear+=dt;return}
+ if(on){let b=9;seg.knots.forEach((k,i)=>{const d=hypot(k.x-g.x,k.y-g.y);if(g.burn[i]<1&&d<b){b=d;g.lit=i}});if(b>2.9)g.lit=-1;else{const i=g.lit,k=seg.knots[i];g.vx+=(k.x-g.x)*5*dt;g.vy+=(k.y-g.y)*5*dt;g.burn[i]+=dt/1.7;if(random()<dt*14)burst({s:T.clot-4,x:k.x,y:k.y},'#ffd070',1);if(g.burn[i]>=1){A.air(i*2);burst({s:T.clot-4,x:k.x,y:k.y},'#c2203a',14);g.shake=.6;const n=g.burn.filter(v=>v>=1).length;if(n<3)say('Bram',n==1?'One down. It’s giving way.':'Two. One more and we’re heroes.',5,2.6);else{g.clear=.01;g.noise=0;g.inv=9;A.win();for(let q=0;q<5;q++)burst({s:T.clot,x:rnd(-7,7),y:rnd(-7,7)},pick(['#c2203a','#7a1030','#ff6a4a']),20);say('Control','Flow restored. You did it. You actually did it.',9,4)}}}}}
+const OLINES=[[34,'Control','Blood’s moving again. Now get out before the power does. Ride the current.',4.4],[620,'Tove','They’ve woken up. They’re crying. Happy crying. That’s our way out.',4.6],[1440,'Ines','I can see daylight. Actual daylight.',3.6]];
+const HLINES=[[28,'Control','The inner ear. From here on, be quiet. White cells sleep in here.',4.2],[75,'Ines',(coarse?'Hold Engine':'Hold Space')+' to run the engine. The noise bar shows how loud we are.',4.8],[165,'Tove','Don’t brush the hairs or the stones. This is an ear. It’s listening.',4],[270,'Bram','White cell ahead, asleep. Drift past, or wait until the Engine button turns green.',5.2],[655,'Ines','We’re in the brain. Look at it. It’s like a city at night.',4.2],[720,'Bram','Mind the threads. They’re somebody’s memories.',3.4],[1260,'Control','You’re close. The blockage is just past these last two.',4]];
+function pulse(dt,n){const z=zone(g.s),bpm=T.zones[z][1],k0=floor(g.bp);g.bp+=dt*bpm/60;const k=floor(g.bp),p=g.bp-k,near=round(g.bp),off=abs(g.bp-near);g.bpm=bpm;g.beat=exp(-p*5.5);
+ g.sp=damp(g.sp,T.drift,2.5,dt);if(k>k0&&g.pr!=k)g.sp=max(g.sp,T.push*(g.slow<.9?.7:1));
+ if(k>k0&&g.pr<k-1&&g.combo){g.combo=0}
+ g.can=off<T.window&&g.pr!=near;
+ const press=g.press||g.boost&&!g.pb;g.press=false;
+ if(press&&g.pr!=near){if(off<T.window){g.pr=near;g.combo=min(5,g.combo+1);g.sp=max(g.sp,T.surge*(1+.05*g.combo));tap(off<.08?'Perfect':'On the beat','#9ff7e2');A.surge(g.combo);g.flash=1}
+  else{g.combo=0;g.sp=max(g.sp,34);const c=T.hit.miss;g.E-=c;g.use.boosting+=c;tap(g.bp>near?'Late':'Early','#ff9a88');pop('−'+c,'#ff8a7a');A.bump()}}
+ g.pb=g.boost;const c=dt*(1-T.cutSaves*n);g.E-=c;g.use.cruising+=c;g.breath=calm?.4:.5+.5*sin(g.bp*TAU/5);U.uBreath.value=g.breath*3.6}
+// a shut valve just holds you; an open one pulls you towards the gap
+function valves(dt){const v=seg.valves.find(v=>v.s>g.s-.2);if(!v)return;const z=v.s-g.s,d=hypot(g.x-v.x,g.y-v.y),o=openness(v);if(z<34&&o>.3){g.vx+=(v.x-g.x)*7*dt;g.vy+=(v.y-g.y)*7*dt}
+ if(z-g.sp*dt>1.4)return;if(o<.35){g.sp=min(g.sp,max(0,(z-1.4)/max(dt,.001)));if(z<=1.5)g.sp=0;return}
+ if(d>v.r-.7){hurt('rim');g.s-=5;g.sp=0;g.vx=(v.x-g.x)*4;g.vy=(v.y-g.y)*4}else if(!v.done){v.done=1;A.whoosh()}}
+const LINES=[[30,'Control','You are inside the heart. Between beats you’ll barely move. That’s normal.',4],[62,'Ines',(coarse?'Watch the ring close on us. When it touches, tap Surge.':'Watch the ring close on us. When it touches, press Space.'),5.5],[150,'Ines','Valve ahead. Line up with the yellow ring, then go through on the beat.',5],[425,'Bram','Heart strings coming up. Between them, not through them.',3.6],
+ [728,'Bram','The lungs. Help yourselves to the oxygen.',3.4],[800,'Tove','The green spiky things are pollen. If this person sneezes, we leave.',4.4],[1000,'Ines','The walls come in as they breathe out. Stay near the middle.',4],
+ [1262,'Control','Back into the heart, the strong side. It beats faster here.',3.6],[1375,'Ines','This next valve only opens every other beat. Wait for it.',4.5],[1770,'Control','That’s the way out. One more good beat.',3.5]];
+function auto(){if(T.hush){let x=0,y=0;if(g.there){const k=seg.knots[max(0,g.burn.findIndex(v=>v<1))];x=k.x;y=k.y}else for(let q=0;q<4;q++)for(const o of seg.items){const d=o.s-g.s;if(d<-2||d>(o.k=='white'?55:26)||o.k=='air'||o.k=='red')continue;if(o.k=='cord'){const c=cos(o.ang),k=sin(o.ang),e=x*c+y*k-o.off;if(abs(e)<2.8){const m=(e<0?-2.8:2.8)-e;x+=c*m;y+=k*m}}else if(o.k=='hair'){const c=cos(o.ang),k=sin(o.ang),t=x*c+y*k,z=o.R-o.len-2.2;if(t>z&&abs(x*k-y*c)<3){x-=c*(t-z);y-=k*(t-z)}}else{let dx=x-o.x,dy=y-o.y,l=hypot(dx,dy)||.01,m=o.r+(o.hunt?4.5:2.4);if(l<m){x=o.x+dx/l*m;y=o.y+dy/l*m}}}g.tx=x;g.ty=y;return}
+ if(T.pulse){const v=seg.valves.find(v=>v.s>g.s);let x=0,y=0,z=v?v.s-g.s:999;if(z<62){x=v.x;y=v.y}for(let q=0;q<3;q++)for(const o of seg.items){const d=o.s-g.s;if(d<-2||d>46||z<30&&o.s>v.s||o.k=='air'||o.k=='red')continue;if(o.k=='cord'){const c=cos(o.ang),k=sin(o.ang),e=x*c+y*k-o.off;if(abs(e)<3){const m=(e<0?-3:3)-e;x+=c*m;y+=k*m}}else{let dx=x-o.x,dy=y-o.y,l=hypot(dx,dy)||.01,m=o.r+2.8;if(l<m){x=o.x+dx/l*m;y=o.y+dy/l*m}}}g.tx=x;g.ty=y;return} // flies the title screen, and tests the level
+ const f=flow(seg,g.s+18);let x=f[0],y=f[1];if(seg.fork&&g.s>seg.len-170){x=(g.auto==2?-1:1)*seg.good*T.R*.8*ss((g.s-seg.len+170)/110);y=0}
+ for(let k=0;k<3;k++)for(const o of seg.items){const d=o.s-g.s;if(d<-2||d>58||o.k=='air'||o.k=='red')continue;let dx=x-o.x,dy=y-o.y,l=hypot(dx,dy)||.01,m=o.r+3.4;if(l<m){x=o.x+dx/l*m;y=o.y+dy/l*m}}
+ const l=hypot(x,y),q=seg.R-3;if(l>q&&!(seg.fork&&g.s>seg.len-80)){x*=q/l;y*=q/l}g.tx=x;g.ty=y;return[x,y]}
+function fly(dt){g.time+=dt;const n=g.on.filter(v=>!v).length;g.inv-=dt;g.slow=damp(g.slow,1,1.5,dt);
+ const f=flow(seg,g.s),d=hypot(g.x-f[0],g.y-f[1]),mid=g.s>60&&g.s<seg.len-60;g.cur=damp(g.cur,mid&&d<4.4?1:0,6,dt);const ride=g.cur>.55;
+ if(!T.pulse&&!T.hush&&ride)once('cur',()=>say('Ines','That’s the current. Boosting in here is nearly free.',2,4));
+ if(T.pulse)pulse(dt,n);else if(T.hush)hush(dt,n);else{const bp=(g.time*T.bpm/60)%1;g.beat=exp(-bp*5);const want=T.base*(1+(T.current-1)*g.cur)*(g.boost?T.boost:1)*(1+.2*g.beat);g.sp=damp(g.sp,want*g.slow,g.boost?5:3,dt);
+ {const c=dt*(1-T.cutSaves*n),x=g.boost?c*((ride?T.boostCostInCurrent:T.boostCost)-1):0;g.E-=c+x;g.use.cruising+=c;g.use.boosting+=x}}
+ // steering
+ if(g.auto)auto();const kx=(key$.ArrowRight||key$.KeyD?1:0)-(key$.ArrowLeft||key$.KeyA?1:0),ky=((key$.ArrowUp||key$.KeyW?1:0)-(key$.ArrowDown||key$.KeyS?1:0))*flip();if(kx||ky){steer='keys';g.tx=g.x+kx*7;g.ty=g.y+ky*7}else if(steer=='keys'&&!g.auto){g.tx=g.x+g.vx*.08;g.ty=g.y+g.vy*.08}
+ const sl=T.hush?19:27,ax=clamp((g.tx-g.x)*5.5,-sl,sl),ay=clamp((g.ty-g.y)*5.5,-sl,sl);g.vx=damp(g.vx,ax,11,dt);g.vy=damp(g.vy,ay,11,dt);if(T.pulse)valves(dt);g.x+=g.vx*dt;g.y+=g.vy*dt;const ds=g.sp*dt;g.s+=ds;g.dist+=ds;
+ // walls
+ const a=atan2(g.y,g.x),r=hypot(g.x,g.y),lim=rho(seg,g.s,a)-1.5-(T.pulse?U.uBreath.value*lung(g.s):0);if(r>lim){const hard=(g.vx*g.x+g.vy*g.y)/r;g.x*=lim/r;g.y*=lim/r;if(hard>(T.pulse||T.hush?16:9)&&g.inv<=0&&!(seg.side&&g.s<40))hurt('wall');g.vx*=.3;g.vy*=.3}
+ // things
+ for(const o of seg.items){if(o.gone)continue;const z=o.s-g.s;if(z>130)break;if(z<-6)continue;
+  if(o.k=='white'&&!T.hush){const dx=g.x-o.x,dy=g.y-o.y,l=hypot(dx,dy)||1,v=(1.2+2.4*g.alert)*dt;if(l>1&&z>32){o.x+=dx/l*v;o.y+=dy/l*v}}
+  const l=o.k=='hair'?hairD(o):o.k=='cord'?abs(g.x*cos(o.ang)+g.y*sin(o.ang)-o.off):hypot(o.x-g.x,o.y-g.y),R0=o.k=='cord'?1.45:o.k=='pollen'?o.r+.7:o.k=='hair'?1.1:o.k=='stone'?o.r+.8:o.k=='air'?2.9:o.k=='red'?o.r*.8+.8:o.k=='plaque'?o.r*.86+.7:o.r+.9,zz=z*(o.k=='air'?.7:1);if(zz*zz+l*l>R0*R0){if(o.k=='white'&&abs(z)<2&&l<R0+2.2&&!o.near){o.near=1;A.whoosh()}continue}
+  if(o.k=='air'){o.gone=1;g.E=min(T.tank,g.E+T.oxygen);g.air++;A.air(g.air);pop('+'+T.oxygen,'#9ff7e2')}else if(o.k=='red'){o.gone=1;burst(o,'#ff4a3a',7);if(g.boost)A.bump();else{hurt('red');g.slow=min(g.slow,.82)}}else if(o.k=='hair'||o.k=='stone'){if(!(o.cd>g.time)){o.cd=g.time+1.5;g.E-=T.hit[o.k];g.use[o.k]+=T.hit[o.k];loud(o.k=='hair'?.38:.55);A.ting(o.k=='hair');if(o.k=='stone'){g.vx-=(o.x-g.x)*7;g.vy-=(o.y-g.y)*7}say('Ines',o.k=='hair'?'That was a hair cell. It heard us. So did everyone.':'Ear stones. They ring like bells.',2,2.6)}}
+  else if(g.inv<=0){if(T.hush&&o.k=='cord')loud(.45);if(T.hush&&o.k=='white'){o.w=0;o.hunt=0;o.rest=g.time+3;g.noise=.2}hurt(o.k);if(o.k=='plaque'){burst(o,'#ffd070',10)}else if(o.k=='cord'){g.sp*=.35;A.twang()}else{const m=1/l;g.vx-=(o.x-g.x)*m*18;g.vy-=(o.y-g.y)*m*18}}}
+ // forks
+ if(seg.fork){const left=seg.len-g.s;if(left<230&&!seg.told){seg.told=1;const L=seg.good<0?'left':'right';if(g.on[1])say('Ines',`Fork ahead. ${L[0].toUpperCase()+L.slice(1)}, please.${g.dive?' Follow the yellow arrows.':''}`,g.dive?5:3);else say('Tove','There’s a fork coming. Nobody knows which way. Nobody.',3)}
+  if(left<=0){if(abs(g.x)<1.7){hurt('split');g.x=(g.x<0?-1:1)*2.6}const d=g.x<0?-1:1,k=seg.kids[d],o=seg.kids[-d];seg.kids=null;drop(o);const old=seg;setTimeout(()=>drop(old),900);if(k.wrong){g.wrong++;say(g.on[1]?'Ines':'Tove',g.on[1]?'Other way. That’s all right. This is the scenic route.':'It’s gone very purple. I think this is the long way.',4)}g.x-=d*T.R*WA/2;g.tx-=d*T.R*WA/2;camO.x+=0;g.s=-left;seg=k;if(seg.fork)branch(seg)}}
+ else if(g.s>seg.len-4){finish();return}
+ else if(seg.len-g.s<330&&!T.pulse&&!T.hush)once('door',()=>say('Control','That light is the heart. Go in on any beat you like.',3));
+ for(const [n,t] of [[60,'Sixty seconds. Now would be a good time to switch something off.'],[30,'Thirty. We’ve started a collection for you.'],[12,'Twelve. It’s been a pleasure.']])if(g.E<n)once('e'+n,()=>say('Control',t,4));
+ if(g.time>1)once('hi',()=>say('Control','You are in the artery. Follow the pale streaks and don’t touch anything.',2,4.5));if(g.time>9)once('air',()=>say('Bram','Those green bubbles are oxygen. Each one buys us two seconds.',1,4));
+ const w=seg.items.find(o=>o.k=='white'&&o.s-g.s>50&&o.s-g.s<200);if(w)once('wb',()=>say('Control','White cell ahead. We’re marking them for you with blue rings.',3,4));
+ if(g.dive&&g.mode=='play')lessons();
+ if(T.out)OLINES.forEach((l,i)=>{if(g.s>l[0])once('O'+i,()=>say(l[1],l[2],4,l[3]))});
+ if(T.hush)HLINES.forEach((l,i)=>{if(g.s>l[0])once('H'+i,()=>say(l[1],l[2],4,l[3]))});
+ if(T.pulse)LINES.forEach((l,i)=>{if(g.s>l[0])once('P'+i,()=>say(l[1],l[2],4,l[3]))});
+ if(!g.said.pl&&sayT<=0&&seg.items.some(o=>o.k=='plaque'&&o.s-g.s>45&&o.s-g.s<190))once('pl',()=>say('Bram','Yellow lumps on the walls are cholesterol. Go round them.',3,3.6));
+ if(g.clear>1.9){finish();return}
+ if(g.E<=0&&!g.clear){g.E=0;g.mode='dying';g.dead=0;g.boost=false;A.die();$('say').style.opacity=0}}
+const HOW=[['A shaving cut','The patient nicked their chin on Tuesday. You were in the first drop.'],['A mosquito','Technically you were rescued. Technically.'],['A nosebleed','It was the middle of a wedding. You are in the photographs.'],['A routine blood test','You have been labelled, refrigerated and found to be slightly high in iron.'],['A blood donation','You are now in someone else. They are doing very well.']];
+const HOWP=[['A paper cut','A birthday card. You got more attention than the card.'],['A sneeze','You were caught in a tissue, inspected, and thrown away.'],['A bead of sweat','It was leg day. Someone wiped you off a machine.']];
+function finish(){g.mode='won';g.wait=0;A.win();$('white').style.opacity=1}
+function card(t,p,b,f){$('card').hidden=false;$('swap').hidden=true;$('cX').hidden=true;$('cT').textContent=t;$('cP').textContent=p;$('cB').textContent=b;$('cI').hidden=g.mode!='pause';$('cB').onclick=f;$('cB').focus()}
+function lessons(){LESSON.forEach((l,i)=>{if(seg.depth==l[0]&&g.s>l[1])once('L'+i,()=>{say(l[2],l[3],4,l[4]);if(l[5]&&g.on[3]){$(l[5]).classList.add('try');setTimeout(()=>$(l[5]).classList.remove('try'),6000)}})});
+ if(g.E<12){g.E=45;say('Control','You’re out of power. We’ve topped you up. We won’t do that again.',9,4.5);pop('+33','#9ff7e2')}}
+const TIP={loud:'Noise cost you most: let go of the engine before the bar fills up.',cord:'Heart strings cost you most: pick a gap early.',pollen:'Pollen cost you most: go round the green ones.',rim:'Valve edges cost you most: line up before the beat.',boosting:'Try boosting only while the button is green.',white:'White cells cost you most: leave the blue rings a wide berth.',plaque:'Cholesterol cost you most: stay off the walls.',wall:'The walls cost you most: smaller moves help.',red:'Red cells cost you most: steer for the gaps.',split:'Pick a side early at the forks.'};
+function ledger(use=g.use){const u=use,h=u.loud+u.hair+u.stone+u.white+u.plaque+u.wall+u.red+u.split+u.cord+u.pollen+u.rim,k=Object.keys(TIP).sort((a,b)=>u[b]-u[a])[0];return`Where the power went: ${round(u.cruising)} on cruising, ${round(u.boosting)} on ${g.run?'extra speed':T.pulse?'mistimed surges':T.hush?'the engine':'extra boost'}, ${round(h)} on ${T.hush?'noise and knocks':'hitting things'}. ${u[k]>8?TIP[k]:T.hush?'Run the engine whenever the button is green: nobody can hear you then.':T.pulse?'Surge on every beat to go twice as fast for free.':'Follow the pale streaks to go faster for free.'}`}
+const NAMES=['lights','navigation','shield','radio'];
+const WON={rush:['480-best','You’re in','','On to Pulse','pulse'],pulse:['480-best-pulse','Still beating','','On to Hush','hush'],hush:['480-best-hush','Patient saved','The clot is gone. Upstairs, somebody opens their eyes and asks what’s for lunch.\n\n','Play it again','hush']};
+const HOWH=[['Earwax','You were rolled into a small ball and looked at.'],['A tear','It was a film about a dog. You are on a sleeve.'],['A tear','They were crying from the headache you didn’t fix.']];
+// what each system is worth in the next leg, for the decision between missions
+const NEXT={pulse:['The heart is roomy. You can feel your way.','You lose the rings that mark the valve openings.','You had better not touch the heart strings.','You lose the ring that shows you the beat.'],
+ hush:['White cells hear you from much less far away.','You lose the countdown to the next cover.','Every knock and every wake-up costs double.','You can’t see who is asleep and who isn’t.'],
+ out:['Darker, but you only need to follow the current.','There are no forks left. You don’t need it.','Hits cost double, and there isn’t far to go.','You lose the rings round white cells.']};
+const LEG={rush:'At the heart',pulse:'Through the heart',hush:'Patient saved'},GO={pulse:'Into the heart',hush:'Into the ear',out:'Get out'};
+function tally(){const R=g.run;R.E=g.E;R.on=[...g.on];R.time+=g.time;R.hits+=g.hits;for(const k in g.use)R.use[k]=(R.use[k]||0)+g.use[k]}
+const gave=on=>{const off=NAMES.filter((_,i)=>!on[i]);return off.length?'You gave up '+off.join(', ').replace(/, ([^,]*)$/,' and $1')+'.':'Every system still running.'};
+function between(m){const R=g.run,n=R.on.filter(v=>!v).length;card(LEG[g.m],`${Math.ceil(R.E)} seconds of power left. The clock is stopped while you decide.\n${g.m=='hush'?'The clot is gone. All that’s left is to get out.':'Switch anything off before you go on? It stays off for the rest of the run.'}`,GO[m],()=>begin(m,R));
+ $('swap').hidden=false;$('swap').replaceChildren(...NAMES.map((t,i)=>{const b=document.createElement('button'),k=R.E/(1-T.cutSaves*(n+1))-R.E/(1-T.cutSaves*n);b.disabled=!R.on[i];b.append(t[0].toUpperCase()+t.slice(1),Object.assign(document.createElement('small'),{textContent:R.on[i]?NEXT[m][i]:'Already off.'}));if(R.on[i])b.append(Object.assign(document.createElement('b'),{textContent:`Stretches your power by ${round(k)} seconds`}));b.onclick=()=>{R.on[i]=0;store.set('480-save',R);A.down();between(m)};return b}))}
+function runEnd(win){tally();const R=g.run,i=RUN.legs.indexOf(g.m),next=RUN.legs[i+1];if(win&&next){R.leg=next;store.set('480-save',R);between(next);return}
+ store.set('480-save',null);const again=()=>begin('rush',newRun()),st=`${floor(R.time/60)} min ${floor(R.time%60)} s of flying, ${R.hits} hit${R.hits==1?'':'s'}. ${gave(R.on)}`;
+ if(win){const left=floor(R.E),used=RUN.tank-left,b=store.get('480-run',0);if(left>b||!b)store.set('480-run',max(1,left));card(`Out in ${used}`,`The patient lives, and you left under your own power, in a tear of joy. ${left} second${left==1?'':'s'} to spare.${left>b?' Your best yet.':` Your best is ${b} to spare.`}\n\n${st}`,'Go again',again)}
+ else if(g.m=='out'){store.set('480-saved',true);card('Saved, sort of',`The patient lives. You ran dry on the way out and were wept onto a pillow, then turned over. Nobody saw, so it still counts.\n\n${st}\n\n${ledger(R.use)}`,'Go again',again)}
+ else{const h=how(),w={rush:'to the heart',pulse:'through the heart',hush:'to the clot'}[g.m];card('Expelled',`${h[0]}. ${h[1]}\n\nThe patient still needs you. You were ${round(progress()*100)}% of the way ${w}, on leg ${i+1} of 4. ${st}\n\n${ledger(R.use)}`,'Start again',again);
+  const m=g.m,b=$('cX');b.hidden=false;b.textContent='Practise '+m[0].toUpperCase()+m.slice(1);b.onclick=()=>begin(m)}}
+const newRun=()=>({E:RUN.tank,on:[1,1,1,1],leg:'rush',time:0,hits:0,use:{}});
+const how=()=>T.hush?HOWH[max(0,zone(g.s))]:T.pulse?HOWP[max(0,zone(g.s))]:HOW[min(HOW.length-1,seg.depth)];
+function endCard(win){g.mode='card';$('hud').hidden=true;if(g.run){runEnd(win);return}
+ if(g.dive){store.set('480-dived',true);card('Ready',`Steer, ride the current, dodge, and choose what to switch off. That’s the whole job.\nNext is Rush: a longer artery, faster water, and nobody tops you up. ${RUSH.tank} seconds to reach the heart.`,'Start Rush',()=>begin('rush'));return}
+ const kept=NAMES.filter((_,i)=>g.on[i]),off=NAMES.filter((_,i)=>!g.on[i]),st=`${floor(g.time)} seconds, ${g.hits} hit${g.hits==1?'':'s'}${T.pulse||T.hush?'':`, ${g.wrong} wrong turn${g.wrong==1?'':'s'}`}. `+(off.length?'You gave up: '+off.join(', ')+'.':'Every system still running.');
+ if(win){const [key,head,last,btn,next]=WON[g.m],e=floor(g.E),b=store.get(key,0);if(e>b||!b)store.set(key,max(1,e));card(head,`${last}${e} second${e==1?'':'s'} of power left.${e>b?' Your best yet.':` Your best is ${b}.`}\n${st}`,btn,()=>next?begin(next):title())}
+ else{const h=how();card('Expelled',`${h[0]}. ${h[1]}\n\nYou got ${round(progress()*100)}% of the way ${T.pulse?'through':T.hush?'to the clot':'to the heart'}. ${st}\n\n${ledger()}`,'Try again',()=>begin(g.m))}}
+function begin(m,run=null){A.init();g.m=m;g.dive=m=='dive';g.run=run;reset();if(run){g.E=run.E;g.on=[...run.on];store.set('480-save',run)}$('wayT').textContent=(run?`${RUN.legs.indexOf(m)+1} of 4: `:'')+(g.dive?'to the main artery':T.out?'to daylight':T.pulse?'through the heart':T.hush?'to the clot':'to the heart');$('wayT').textContent=$('wayT').textContent.replace(/^./,c=>c.toUpperCase());$('noise').hidden=!T.hush;$('hud').classList.toggle('h',T.hush);$('boost').firstChild.textContent=T.pulse?'Surge':T.hush?'Engine':'Boost';$('boost').lastChild.textContent=T.pulse?'on the beat':'hold';g.mode='play';g.auto=0;steer='mouse';$('title').hidden=$('card').hidden=true;$('hud').hidden=false;$('white').style.opacity=0;for(let i=0;i<4;i++){const b=$('c'+i);b.disabled=!g.on[i];b.lastChild.textContent=g.on[i]?(i+1)+': cut':'off'}sayT=0;$('say').style.opacity=0;document.activeElement?.blur()}
+function title(){g.m='rush';g.dive=false;g.run=null;reset();g.mode='title';g.auto=1;$('title').hidden=false;$('card').hidden=$('hud').hidden=true;$('white').style.opacity=0;
+ const dived=store.get('480-dived',false)||store.get('480-best',0)>0,sv=store.get('480-save',null),b=store.get('480-run',0),best=k=>store.get(k,0),set=(id,t,f)=>{const e=$(id);e.disabled=false;e.hidden=!t;e.textContent=t||'';e.onclick=f};
+ const full=()=>begin('rush',newRun()),live=sv&&RUN.legs.indexOf(sv.leg)>0;
+ if(live){set('go',`Carry on: ${Math.ceil(sv.E)} seconds left`,()=>begin(sv.leg,sv));set('go2','New run',full)}
+ else if(dived){set('go',b?`Start the run (best: out in ${RUN.tank-b})`:'Start the run',full);set('go2','',null)}
+ else{set('go','Start test dive',()=>begin('dive'));set('go2','Skip to the run',full)}
+ [['p0','dive','Test dive'],['p1','rush','Rush','480-best'],['p2','pulse','Pulse','480-best-pulse'],['p3','hush','Hush','480-best-hush']].forEach(([id,m,t,k])=>set(id,t+(k&&best(k)?` (${best(k)} left)`:''),()=>begin(m)))}
+let popA,tapA;function tap(t,c){const e=$('tap');e.textContent=t;e.style.color=c;tapA?.cancel();tapA=e.animate([{opacity:1,transform:'scale(1.15)'},{opacity:1,transform:'scale(1)',offset:.2},{opacity:1,offset:.6},{opacity:0}],{duration:750})}
+function pop(t,c){const e=$('gain');e.textContent=t;e.style.color=c;popA?.cancel();popA=e.animate([{opacity:1,transform:'translateY(0)'},{opacity:1,offset:.6},{opacity:0,transform:'translateY(18px)'}],{duration:1100})}
+
+/* ───────── Splashes ───────── */
+const BN=120,bitsM=inst(new THREE.IcosahedronGeometry(.28,1),shader({v:INST,f:`varying vec3 vN,vW,vL;varying vec3 vC;void main(){gl_FragColor=vec4(fogit(lit(vC,normalize(vN),vW,vC,.5)+vC*.25,vW),1.);}`}),BN),bits=Array.from({length:BN},()=>({t:9,p:V(),v:V()}));let bi=0;bitsM.count=BN;
+function burst(o,c,n){place(seg,o.s,o.x,o.y,P3);const t=at(seg,g.s).t;for(let i=0;i<n;i++){const k=bi++%BN,b=bits[k];b.t=0;b.p.copy(P3).add(V(rnd(-1,1),rnd(-1,1),rnd(-1,1)));b.v.set(rnd(-9,9),rnd(-9,9),rnd(-9,9)).addScaledVector(t,g.sp*.75);bitsM.setColorAt(k,new THREE.Color(c))}bitsM.instanceColor.needsUpdate=true}
+
+/* ───────── Drawing ───────── */
+const camO=V(0,3,0),camP=V(),look=V(),up=V(),subP=V();let first=true,fog=.0062,lamp=1,clock=0;
+const basis=(f,q)=>{Bm.makeBasis(f.n,f.b,P3.copy(f.t).negate());return q.setFromRotationMatrix(Bm)};
+function drawThings(dt){const c={red:0,white:0,plaque:0,air:0,cord:0,pollen:0,hair:0,stone:0},m={hair:hairs,stone:stones,red:reds,white:whites,plaque:plaqs,air:airs,cord:cords,pollen:polls},cap={red:460,white:14,plaque:40,air:60,cord:30,pollen:24,hair:150,stone:24};let mk=0;
+ const run=(G,base)=>{for(const o of G.items){const z=o.s-base;if(z>250)break;if(z<(o.k=='red'?-1.5:-3)||o.gone||c[o.k]>=cap[o.k])continue;
+   place(G,o.s,o.x,o.y+(o.k=='red'?sin(clock*1.3+o.a)*.5:0),P3);const r=o.r*(o.k=='air'?1+.12*sin(clock*5+o.s):1);Q.setFromAxisAngle(o.ax,o.a+clock*(o.k=='plaque'?0:o.v));S3.set(r,r,r);if(o.k=='white'){const w=o.w||0;whites.setColorAt(c.white,wC.setRGB(1+w*.9,1-w*.45,1-w*.5))}if(o.k=='hair'){const f=at(G,o.s),l=o.R-o.len/2+.6,sw=sin(clock*2+o.s)*.03+(T.hush?g.noise*.09*sin(clock*31+o.a):0),a=o.ang+sw;basis(f,Q);Q2.setFromAxisAngle(up.set(0,0,1),a+PI/2);Q.multiply(Q2);S3.set(r,o.len+1.2,r);P3.copy(f.p).addScaledVector(f.n,cos(a)*l).addScaledVector(f.b,sin(a)*l)}if(o.k=='cord'){basis(at(G,o.s),Q);Q2.setFromAxisAngle(up.set(0,0,1),o.ang);Q.multiply(Q2);S3.set(r*(1+.25*g.beat),40,r*(1+.25*g.beat));place(G,o.s,o.x,o.y,P3)}Mx.compose(P3,Q,S3);m[o.k].setMatrixAt(c[o.k]++,Mx);
+   if(o.k=='white'&&g.on[3]&&g.mode!='title'&&z>(T.hush?3:30)&&mk<5&&G==seg&&!(T.hush&&z>120)){const f=at(G,o.s),e=o.r*(1.5+.12*sin(clock*8));basis(f,Q2);Mx.compose(P3.copy(f.p).addScaledVector(f.n,o.x).addScaledVector(f.b,o.y),Q2,S3.set(e,e,e));marks.setMatrixAt(mk,Mx);marks.setColorAt(mk++,o.hunt?wC.setRGB(1,.06,.05):(o.w||0)>.12?wC.setRGB(1,.24,.02):wC.setRGB(.1,.2,1))}}};
+ run(seg,g.s);if(seg.kids)for(const d of[-1,1])run(seg.kids[d],g.s-seg.len);for(const k in m){m[k].count=c[k];m[k].instanceMatrix.needsUpdate=true}whites.instanceColor.needsUpdate=true;marks.count=mk;marks.instanceMatrix.needsUpdate=true;if(marks.instanceColor)marks.instanceColor.needsUpdate=true;
+ // streaks: the current, and drifting plasma
+ let k=0;for(const p of dust){p.d-=dt*(g.sp-(p.c?95:8))*p.v;if(p.d<-14)p.d+=250;if(p.d>236)p.d-=250;let s=g.s+p.d,G=seg;if(s>seg.len-4||s<2||p.c&&(T.pulse||T.hush))continue;let x,y;if(p.c){const f=flow(G,s),e=ss((s-40)/80)*ss((G.len-40-s)/80);if(e<.05)continue;const q=2.6;x=f[0]+p.x*q;y=f[1]+p.y*q}else{x=p.x*G.R*.75;y=p.y*G.R*.75;if(hypot(x-g.x,y-g.y)<1.6)continue}
+  const f=at(G,s);basis(f,Q);S3.set(p.c?1.5:1,p.c?1.5:1,p.c?7+g.sp*.05:.6+g.sp*.035);Mx.compose(P3.copy(f.p).addScaledVector(f.n,x).addScaledVector(f.b,y),Q,S3);streaks.setMatrixAt(k,Mx);streaks.setColorAt(k++,p.c?curC:dusC)}streaks.count=k;streaks.instanceMatrix.needsUpdate=true;streaks.instanceColor.needsUpdate=true;
+ // navigator's chevrons through the fork
+ let n=0;if(g.on[1]&&seg.fork&&g.mode=='play'&&seg.len-g.s<300)for(let i=0;i<10;i++){const u=-110+i*17+(clock*14)%17,s=seg.len+u,G=u<0?seg:seg.kids[seg.good],x=u<0?seg.good*T.R*WA/2*ss((u+110)/100):0,f=at(G,u<0?s:u);basis(f,Q);Q2.setFromAxisAngle(up.set(0,0,1),-seg.good*PI/2);Q.multiply(Q2);Mx.compose(P3.copy(f.p).addScaledVector(f.n,x),Q,S3.set(1.5,1.5,1.5));chevs.setMatrixAt(n,Mx);chevs.setColorAt(n++,navC)}chevs.count=n;chevs.instanceMatrix.needsUpdate=true;if(n)chevs.instanceColor.needsUpdate=true;
+ for(let i=0;i<BN;i++){const b=bits[i];b.t+=dt;b.p.addScaledVector(b.v,dt);const r=max(0,1-b.t/.9);Mx.makeScale(r,r,r).setPosition(b.p);bitsM.setMatrixAt(i,Mx)}bitsM.instanceMatrix.needsUpdate=true;
+ beatR.visible=T.pulse&&!!g.on[3]&&g.mode=='play';if(beatR.visible){const p=g.bp-floor(g.bp),e=p<.12?0:1-p,q=2.35+e*6.5;beatR.position.copy(subP);basis(at(seg,g.s),beatR.quaternion);beatR.scale.set(q,q,q);beatM.color.set(g.can?'#9ff7e2':'#ffe04d');beatM.opacity=g.can?1:.25+.55*p}
+const nearC=T.hush&&T.clot-g.s<250;clotG.visible=nearC;beam.visible=false;knots.forEach((m,i)=>{m.visible=nearC&&!g.clear&&g.burn[i]<1});
+ if(nearC){const f=at(seg,T.clot);clotG.position.copy(f.p);basis(f,clotG.quaternion);const e=g.clear||0;for(const m of clotG.children){const p=m.userData.p;m.position.copy(p).multiplyScalar(1+e*2.2);m.position.z-=e*e*26;m.scale.setScalar(max(.001,(m.userData.k??=m.scale.x)*max(0,1-e*.8)))}
+  if(g.clear&&g.clear>1.3)$('white').style.opacity=1;seg.knots.forEach((k,i)=>{const r=(1.25+.15*sin(clock*6+i))*(1-.75*clamp(g.burn[i],0,1));knots[i].position.copy(f.p).addScaledVector(f.n,k.x).addScaledVector(f.b,k.y).addScaledVector(f.t,-4.3);knots[i].scale.setScalar(r);if(g.on[1]&&knots[i].visible&&mk<5){basis(f,Q2);Mx.compose(P3.copy(knots[i].position),Q2,S3.set(2.9,2.9,2.9));marks.setMatrixAt(mk,Mx);marks.setColorAt(mk++,g.lit==i?opC:navC)}});
+  if(g.there&&!g.clear&&g.mode=='play'){const hot=g.lit>=0,a=subP,b=hot?knots[g.lit].position:V().copy(f.p).addScaledVector(f.n,g.x).addScaledVector(f.b,g.y).addScaledVector(f.t,-4),d=a.distanceTo(b);beam.visible=true;beam.position.lerpVectors(a,b,.5);{const q=hot?1.3+.4*sin(clock*50):.45;beam.scale.set(q,d,q);beamM.opacity=hot?.95:.4}beam.quaternion.setFromUnitVectors(up.set(0,1,0),V().subVectors(b,a).normalize())}}
+ if(T.pulse)for(const v of seg.valves){const z=v.s-g.s;if(z>250||z<-14){if(v.m)v.m.visible=false;continue}v.m??=valveMesh(v);v.m.visible=true;const o=g.mode=='play'?openness(v):1;for(const c of v.m.userData.cu){const a=c.userData.a;c.position.set(cos(a)*o*v.r*.98,sin(a)*o*v.r*.98,-.5-o*.4)}
+  if(g.on[1]&&z>0&&mk<5&&g.mode=='play'){basis(at(seg,v.s),Q2);Mx.compose(P3.copy(v.m.position),Q2,S3.set(v.r,v.r,v.r));marks.setMatrixAt(mk,Mx);marks.setColorAt(mk++,o>.35?opC:navC)}}
+ marks.count=mk;marks.instanceMatrix.needsUpdate=true;if(marks.instanceColor)marks.instanceColor.needsUpdate=true;
+ gate.visible=!seg.fork&&!T.hush;cusps.forEach(c=>c.visible=!T.out);halo.material.color.set(T.out?'#dff6ff':'#ffd9a0');if(gate.visible){const f=at(seg,seg.len);gate.position.copy(f.p);basis(f,gate.quaternion);const o=ss((190-(seg.len-g.s))/130)*.75+.12*g.beat;cusps.forEach(c=>{const a=c.userData.a;c.position.set(cos(a)*o*13,sin(a)*o*13,-o*5)})}}
+const curC=new THREE.Color(.34,.62,.6),dusC=new THREE.Color(.42,.2,.17),navC=new THREE.Color(1.1,.9,.25),opC=new THREE.Color(.3,1.1,.85);
+function draw(dt){clock+=dt;U.uT.value=clock;U.uBeat.value=calm?.2:g.beat;const f=at(seg,g.s,{p:V(),t:V(),n:V(),b:V()});subP.copy(f.p).addScaledVector(f.n,g.x).addScaledVector(f.b,g.y);
+ sub.position.copy(subP);basis(f,sub.quaternion);const dead=g.mode=='dying'||g.dead>0;body.rotation.set(g.vy*.022+(dead?g.dead*.9:0),-g.vx*.02+(dead?g.dead*.5:0),-g.vx*.028+(dead?g.dead*1.3:0)+(g.inv>T.safeAfterHit-.6?sin(clock*40)*.12:0));
+ body.visible=!(g.inv>0&&g.hits&&floor(clock*18)%3==0&&!dead);shM.opacity=damp(shM.opacity,g.on[2]?.012+.02*g.beat:0,5,dt);
+ g.flash=damp(g.flash||0,0,5,dt);jetM.color.set(dead?'#222':g.boost||g.flash>.2?'#ffffff':'#8ffbe6');const lit=g.on[0]&&!dead;lampM.color.set(lit?'#fff6cf':'#2b2433');glassM.emissiveIntensity=dead?0:.5+.18*g.on.reduce((a,b)=>a+b,0);
+ lamp=damp(lamp,lit?1:0,4,dt);fog=damp(fog,lit?.0062:.015,2.5,dt);U.uLamp.value=lamp;U.uFog.value=fog;U.uSub.value.copy(subP);U.uDir.value.copy(f.t).addScaledVector(f.n,g.vx*.006).addScaledVector(f.b,g.vy*.006).normalize();
+ key.position.copy(subP).addScaledVector(f.b,10).addScaledVector(f.t,-6);key.target.position.copy(subP);
+ const r=hypot(g.x,g.y)||1;camO.x=damp(camO.x,-g.x*.17,first?99:5,dt);camO.y=damp(camO.y,2.7-g.y*.2,first?99:5,dt);const back=9.5+(g.sp-T.base)*.045;camP.copy(subP).addScaledVector(f.t,-back).addScaledVector(f.n,camO.x).addScaledVector(f.b,camO.y);cam.position.copy(camP);
+ g.shake=damp(g.shake||0,0,5,dt);if(g.shake>.02&&!calm){cam.position.x+=rnd(-.5,.5)*g.shake;cam.position.y+=rnd(-.5,.5)*g.shake}
+ const T0=g.mode=='title'&&cam.aspect>1?6:0;look.copy(subP).addScaledVector(f.t,24).addScaledVector(f.b,g.mode=='title'&&cam.aspect<.9?-14:-.4).addScaledVector(f.n,-T0);cam.up.copy(f.b);cam.lookAt(look);const fv=(cam.aspect<.8?84:66)+(calm?0:clamp((g.sp-T.base)*.28,-4,19)+g.beat*1.2);cam.fov=damp(cam.fov,fv,first?99:4,dt);cam.updateProjectionMatrix();first=false;
+ drawThings(dt);if(low)R.render(scene,cam);else comp.render(dt)}
+function hud(){const e=Math.ceil(g.E);$('E').textContent=e;$('E').style.color=e<=30&&floor(clock*4)%2?'#fff':'';$('W').style.width=progress()*100+'%';const n=g.on.filter(v=>!v).length,k=(1-T.cutSaves*n)*(g.boost?g.cur>.55?T.boostCostInCurrent:T.boostCost:1);$('Es').textContent=g.boost?g.cur>.55?'boosting in the current':'burning fast':n?`of power, draining at ${round(k*100)}%`:'seconds of power';$('boost').classList.toggle('free',g.cur>.55);if(T.pulse){$('boost').classList.toggle('free',!!g.can);$('Es').textContent=g.combo>1?g.combo+' beats in a row':n?`of power, draining at ${round((1-T.cutSaves*n)*100)}%`:'seconds of power'}
+ if(T.hush){$('boost').classList.toggle('free',g.cov);const q=min(1,g.noise);$('nB').style.width=q*100+'%';$('nB').style.background=g.cov?'#9ff7e2':q>.7?'#ff5a4e':q>.35?'#ffb03a':'#9ff7e2';$('nT').textContent=g.cov?'covered':g.on[1]?'cover in '+Math.ceil(g.covIn):q>.7?'too loud':'';$('Es').textContent=g.hunted?'it’s hunting you':n?`of power, draining at ${round((1-T.cutSaves*n)*100)}%`:'seconds of power'}}
+let low=false;
+function update(dt){if(g.mode=='pause'||g.mode=='card')return;if(g.mode=='title'){g.E=99;g.boost=floor(clock/5)%2==1;const h=g.hits;fly(dt);g.hits=0;g.shake=0;$('red').style.opacity=0;if(g.mode!='title')title();return}
+ if(g.mode=='play')fly(dt);else if(g.mode=='dying'){g.dead+=dt;g.sp=damp(g.sp,12,1,dt);g.s=min(seg.len-90,g.s+g.sp*dt);g.x*=1-dt*.3;g.y*=1-dt*.3;if(g.dead>3&&!g.pop){g.pop=1;A.out();$('white').style.opacity=1}if(g.dead>3.35){g.pop=0;endCard(false);$('white').style.opacity=0}}
+ else if(g.mode=='won'){g.wait+=dt;g.s=min(seg.len-1,g.s+g.sp*dt);if(g.wait>1){endCard(true);$('white').style.opacity=0}}
+ if(sayT>0&&(sayT-=dt)<=0){$('say').style.opacity=0;sayP=0}$('red').style.opacity=max(0,$('red').style.opacity-dt*1.6);A.tick();if(g.mode=='play')hud()}
+
+/* ───────── Input ───────── */
+const S=$('stage'),aim=e=>{const w=innerWidth,h=innerHeight,k=min(w,h)*.42;g.tx=clamp((e.clientX-w/2)/k,-1.5,1.5)*T.R;g.ty=clamp((h*.47-e.clientY)/k,-1.2,1.2)*T.R*flip()};
+S.addEventListener('pointermove',e=>{if(g.mode!='play')return;if(e.pointerType=='mouse'){steer='mouse';aim(e)}else if(e.pointerId==tch.id){steer='touch';const k=T.R*2.4/min(innerWidth,innerHeight);g.tx=clamp(tch.x+(e.clientX-tch.px)*k,-T.R*1.7,T.R*1.7);g.ty=clamp(tch.y-(e.clientY-tch.py)*k*flip(),-T.R,T.R)}});
+S.addEventListener('pointerdown',e=>{A.init();if(g.mode!='play')return;if(e.pointerType=='mouse'){g.boost=g.press=true}else if(tch.id===null)Object.assign(tch,{id:e.pointerId,px:e.clientX,py:e.clientY,x:g.x,y:g.y});S.setPointerCapture(e.pointerId)});
+const up$=e=>{if(e.pointerType=='mouse')g.boost=false;if(e.pointerId==tch.id)tch.id=null};S.addEventListener('pointerup',up$);S.addEventListener('pointercancel',up$);S.addEventListener('contextmenu',e=>e.preventDefault());
+{const b=$('boost');b.addEventListener('pointerdown',e=>{if(g.mode=='play'){g.boost=g.press=true;b.setPointerCapture(e.pointerId)}});for(const n of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(n,()=>g.boost=false);b.addEventListener('contextmenu',e=>e.preventDefault())}
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const btn=document.activeElement?.tagName=='BUTTON';if(/^Arrow|^Space$/.test(e.code)&&g.mode=='play')e.preventDefault();if(e.repeat)return;key$[e.code]=1;if(g.mode=='play'&&(e.code=='Space'||e.key=='Shift'))g.boost=g.press=true;const n='1234'.indexOf(e.key);if(n>=0&&e.key.length==1)cut(n);if(e.code=='Escape'||e.code=='KeyP')pause();if(e.code=='KeyM')mute();if(e.code=='KeyI')setInv(!inv)});
+addEventListener('keyup',e=>{delete key$[e.code];if(e.code=='Space'||e.key=='Shift')g.boost=false});addEventListener('blur',()=>{for(const k in key$)delete key$[k];g.boost=false;if(g.mode=='play'&&!window.T480)pause()});
+for(let i=0;i<4;i++)$('c'+i).onclick=e=>{cut(i);e.currentTarget.blur()};
+function pause(){if(g.mode=='play'){g.mode='pause';A.tick();card('Paused','Steer with the mouse, a finger or the arrow keys. Hold the mouse button, Space or Boost to go faster: it burns power, except in the pale current, where it’s nearly free.\nIn the heart, press Space or Surge once on each beat instead. In the ear and brain it runs the engine, which is loud unless the button is green.\nKeys 1 to 4 shut a system down for good. Each one cuts the drain by a tenth.\nP pauses, M mutes, I flips up and down.','Carry on',pause)}else if(g.mode=='pause'){g.pb=true;g.press=false;g.mode='play';$('card').hidden=true;document.activeElement?.blur()}}
+function mute(){A.toggle();$('bM').textContent=A.mute?'Sound off':'Sound on'}if(A.mute)$('bM').textContent='Sound off';$('bM').onclick=e=>{mute();e.target.blur()};$('bP').onclick=pause;$('cQ').onclick=title;
+function size(){const p=min(devicePixelRatio||1,low?1:1.5);R.setPixelRatio(p);R.setSize(innerWidth,innerHeight);comp.setPixelRatio(p);comp.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight}addEventListener('resize',size);size();
+let last=0,slowN=0;function frame(n){requestAnimationFrame(frame);const raw=(n-last)/1000||0,dt=min(.05,raw);last=n;if(window.T480)return;if(raw>.03&&raw<.2)slowN++;else slowN=max(0,slowN-.5);if(slowN>90&&!low){low=true;size()}update(dt);draw(dt)}
+title();requestAnimationFrame(frame);
+if(window.T480!==undefined)window.v={cam,comp,sub,U,at,V,aimAuto:auto,newRun,RUN,g,T,update,draw,begin,cut,get seg(){return seg},title};
+</script>
+</body>
+</html>
