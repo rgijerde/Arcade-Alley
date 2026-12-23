@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <title>Arcade Alley</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="Small games that run in your browser: Smash Alley, Echo, Origami and Out in 480.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Dela+Gothic+One&family=Kaisei+Decol:wght@700&family=Big+Shoulders+Display:wght@900&display=swap">
+<meta name="description" content="Small games that run in your browser: Smash Alley, Echo, Origami, Out in 480 and The Drowned Bell.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@500;700&family=Dela+Gothic+One&family=Kaisei+Decol:wght@700&family=Jacquard+24&family=Big+Shoulders+Display:wght@900&display=swap">
 <style>
 /* Each game brings its own colours and lettering; the page is just the wall they hang on.
    To add a game: make a folder with an index.html and a cover.jpg, then copy one <a> block below. */
@@ -16,8 +16,8 @@ header{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;padding:18p
 h1{font-size:24px;line-height:1.1;margin:0}
 header p{margin:0;color:#b8c9c4}
 main{display:grid;grid-template-columns:minmax(0,1fr)}
-@media(min-width:760px){main{grid-template-columns:repeat(2,minmax(0,1fr))}}
-@media(min-width:1600px){main{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(min-width:760px){main{grid-template-columns:repeat(2,minmax(0,1fr))}main a:last-child:nth-child(odd){grid-column:1/-1}}
+@media(min-width:1600px){main{grid-template-columns:repeat(5,minmax(0,1fr))}main a:last-child:nth-child(odd){grid-column:auto}}
 a{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:8px;min-height:440px;padding:28px 24px;color:#fff;text-decoration:none;overflow:hidden;isolation:isolate}
 a img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;transition:transform .6s}
 a::before{content:"";position:absolute;inset:35% 0 0;z-index:-1;background:linear-gradient(#0000,#000d 70%)}
@@ -34,6 +34,10 @@ a span{align-self:flex-start;margin-top:8px;padding:13px 26px;border-radius:14px
 .out480 h2{font-family:"Big Shoulders Display","Arial Narrow",Impact,sans-serif;font-weight:900;color:#fff1ec}.out480 h2 b{color:#ffe04d}
 .out480 span{background:#ffe04d;color:#2a0a22;border-radius:10px}
 .origami span{background:#fffdf6;color:#1d2140;border-radius:4px}
+.bell h2{font-family:"Jacquard 24","Old English Text MT",Georgia,serif;font-weight:400;font-size:clamp(46px,6.4vw,74px);line-height:.9;color:#f3e9d0;text-shadow:0 3px 0 #000}
+.bell img{object-position:50% 34%}
+.bell span{background:#ffb45c;color:#2a1206;border-radius:6px}
+.bell small{font-size:15px;color:#ffd9a6}
 @media(prefers-reduced-motion:reduce){a img{transition:none}a:hover img{transform:none}}
 </style>
 </head>
@@ -44,6 +48,7 @@ a span{align-self:flex-start;margin-top:8px;padding:13px 26px;border-radius:14px
   <a class="echo" href="echo/"><img src="echo/cover.jpg" alt="A small big-eared creature in a dark cave lit by its own sound ripples"><h2>Echo</h2><p>Pitch-black caves where sound is your only light, and everything that lives there can hear you.</p><span>Play</span></a>
   <a class="origami" href="origami/"><img src="origami/cover.jpg" alt="A red paper crane on a sheet of paper whose edge is curling over to show a patterned back"><h2>Origami</h2><p>Fold the paper world you’re standing on. Tuck away the ink, bridge the gaps and crush the scissors in the crease.</p><span>Play</span></a>
   <a class="out480" href="out-in-480/"><img src="out-in-480/cover.jpg" alt="A tiny white submarine with a glowing window, drifting through a brain lit up like a city at night"><h2>Out in <b>480</b></h2><p>A microscopic crew, one clot to clear and 480 seconds of power. Race, ride the heartbeat, stay quiet, and choose what to switch off.</p><span>Play</span></a>
+  <a class="bell" href="the-drowned-bell/"><img src="the-drowned-bell/cover.jpg" alt="A hulking figure with a cracked bronze bell for a head raises a hand bell in a torchlit crypt, facing a glowing sword"><h2>The Drowned Bell</h2><p>A dungeon crawler by torchlight. Solve the rooms, step aside from the monsters, and find out what keeps ringing under the city.</p><small>Early version, three floors</small><span>Play</span></a>
 </main>
 </body>
 </html>
